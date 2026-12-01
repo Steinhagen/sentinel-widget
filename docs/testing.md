@@ -11,7 +11,7 @@ network.
 
 ## Commands
 
-Current suite: 134 Node tests, 73 qmltestrunner test functions and 21 backend
+Current suite: 134 Node tests, 74 qmltestrunner test functions and 21 backend
 tests.
 
 ```sh

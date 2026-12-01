@@ -136,7 +136,7 @@ PlasmaExtras.Representation {
                 Layout.alignment: Qt.AlignHCenter
                 visible: root.vm.hasFindings && !root.compactLayout
                 maxSeverity: root.vm.maxSeverity
-                findings: root.vm.totalCount
+                findings: root.vm.displayTotalCount
                 affectedPackages: root.vm.affectedPackages
                 uniqueCves: root.vm.uniqueCves
                 severityBands: root.vm.severityBands

@@ -63,6 +63,26 @@ TestCase {
         env.clock.destroy();
     }
 
+    function test_hidden_view_updates_summary_cards() {
+        const env = testCase.makeVmRaw();
+        compare(env.vm.hiddenCount, 1);
+        compare(env.vm.displayTotalCount, 12);
+        env.vm.toggleHiddenView();
+        compare(env.vm.showHidden, true);
+        compare(env.vm.displayTotalCount, 1);
+        compare(env.vm.affectedPackages, 1);
+        compare(env.vm.uniqueCves, 1);
+        compare(env.vm.maxSeverity, 0);
+        compare(env.vm.severityBands[0].count, 1);
+        compare(env.vm.severityBands[5].count, 1);
+        compare(env.vm.hasFindings, true);
+
+        env.vm.destroy();
+        env.store.destroy();
+        env.labels.destroy();
+        env.clock.destroy();
+    }
+
     function test_osv_findings_are_hidden_by_default() {
         const env = testCase.makeVmRaw();
         compare(env.vm.hideOsv, true);

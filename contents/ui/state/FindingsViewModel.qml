@@ -65,7 +65,9 @@ QtObject {
     // Keep the verdict visible in both the normal and hidden views; restored
     // rows otherwise lose the reason they had been hidden.
     readonly property bool triageColumnVisible: vm.triageAvailable
-    readonly property bool hasFindings: vm.totalCount > 0
+    // The hidden view must remain reachable even when every visible finding
+    // has been filtered out by triage/OSV.
+    readonly property bool hasFindings: vm.totalCount > 0 || vm.hiddenCount > 0
 
     readonly property var visibleFindings: {
         const revision = vm.triageRevision;
@@ -121,6 +123,10 @@ QtObject {
     readonly property var allRows: vm.buildRowsFor(vm.visibleFindings)
     readonly property var displayAllRows: vm.showHidden
         ? vm.buildRowsFor(vm.hiddenFindings) : vm.allRows
+    // Card aggregates follow the list currently on screen. The hidden view
+    // is filterable through the same cards, so it must not keep showing the
+    // visible summary.
+    readonly property var displayCounts: Filters.countsOf(vm.displayAllRows)
     readonly property var displayFilteredRows: vm.buildDisplayFilteredRows()
     // Backwards-compatible name used by tests and callers.
     readonly property var filteredRows: vm.displayFilteredRows
@@ -134,7 +140,7 @@ QtObject {
             : Table.flattenGroups(vm.displayFilteredRows, vm.groupBy, true,
                 vm.collapsedGroups, vm.groupSortKey, vm.groupSortDescending);
     }
-    readonly property var counts: Filters.countsOf(vm.allRows)
+    readonly property var counts: vm.displayCounts
     readonly property var visibleGroupKeys: {
         const revision = vm.groupsRevision;
         if (revision < 0) {
@@ -160,7 +166,7 @@ QtObject {
 
     readonly property real maxSeverity: {
         let max = 0;
-        const list = vm.visibleFindings;
+        const list = vm.displayFindings;
         for (let i = 0; i < list.length; ++i) {
             const value = Number(list[i].severity);
             if (isFinite(value) && value > max) {
@@ -171,7 +177,7 @@ QtObject {
     }
     readonly property int affectedPackages: {
         const seen = {};
-        const list = vm.visibleFindings;
+        const list = vm.displayFindings;
         for (let i = 0; i < list.length; ++i) {
             const name = list[i].package;
             if (name) {
@@ -182,7 +188,7 @@ QtObject {
     }
     readonly property int uniqueCves: {
         const revision = vm.triageRevision;
-        const list = vm.visibleFindings;
+        const list = vm.displayFindings;
         const seen = {};
         let count = 0;
         for (let i = 0; i < list.length; ++i) {
@@ -197,12 +203,12 @@ QtObject {
 
     readonly property var severityBands: {
         const counts = { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 };
-        const list = vm.visibleFindings;
+        const list = vm.displayFindings;
         for (let i = 0; i < list.length; ++i) {
             counts[Severity.bandOf(list[i].severity)] += 1;
         }
         return [
-            { key: "", count: vm.totalCount },
+            { key: "", count: vm.displayTotalCount },
             { key: "critical", count: counts.critical },
             { key: "high", count: counts.high },
             { key: "medium", count: counts.medium },
@@ -212,28 +218,28 @@ QtObject {
     }
 
     readonly property var fixBands: [
-        { key: "", count: vm.totalCount },
-        { key: "fixed", count: vm.counts.fix.fixed },
-        { key: "progress", count: vm.counts.fix.progress },
-        { key: "none", count: vm.counts.fix.none },
-        { key: "unknown", count: vm.counts.fix.unknown },
-        { key: "n/a", count: vm.counts.fix["n/a"] }
+        { key: "", count: vm.displayTotalCount },
+        { key: "fixed", count: vm.displayCounts.fix.fixed },
+        { key: "progress", count: vm.displayCounts.fix.progress },
+        { key: "none", count: vm.displayCounts.fix.none },
+        { key: "unknown", count: vm.displayCounts.fix.unknown },
+        { key: "n/a", count: vm.displayCounts.fix["n/a"] }
     ]
 
     readonly property var trackerBands: [
-        { key: "", count: vm.totalCount },
-        { key: "linked", count: vm.counts.tracker.linked },
-        { key: "pending", count: vm.counts.tracker.pending },
-        { key: "missing", count: vm.counts.tracker.missing },
-        { key: "unchecked", count: vm.counts.tracker.unchecked }
+        { key: "", count: vm.displayTotalCount },
+        { key: "linked", count: vm.displayCounts.tracker.linked },
+        { key: "pending", count: vm.displayCounts.tracker.pending },
+        { key: "missing", count: vm.displayCounts.tracker.missing },
+        { key: "unchecked", count: vm.displayCounts.tracker.unchecked }
     ]
 
-    readonly property int fixedCount: vm.counts.fix.fixed
+    readonly property int fixedCount: vm.displayCounts.fix.fixed
     readonly property int fixStateTotal: vm.fixedCount
-        + vm.counts.fix.progress
-        + vm.counts.fix.none
-        + vm.counts.fix.unknown
-        + vm.counts.fix["n/a"]
+        + vm.displayCounts.fix.progress
+        + vm.displayCounts.fix.none
+        + vm.displayCounts.fix.unknown
+        + vm.displayCounts.fix["n/a"]
 
     readonly property string state: vm.reportModel ? vm.reportModel.state : "unknown"
     readonly property string scanError: vm.store && vm.store.scanError

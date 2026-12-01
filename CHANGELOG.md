@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The risk, severity and fix cards now follow the hidden view too. Their
+  counts, maximum severity, affected packages and unique CVEs describe the
+  list currently on screen, so filtering the hidden list from a card no longer
+  leaves the old visible summary in place. The hidden view also remains
+  reachable when triage hides every finding.
 - Channel detection no longer guesses the stable channel from
   `system.nixos.release`: unstable also reports the upcoming release. The
   module accepts `services.sentinel.channel` (`nixos-unstable` or
