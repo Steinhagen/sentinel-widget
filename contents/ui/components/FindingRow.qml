@@ -102,8 +102,11 @@ PlasmaComponents3.ItemDelegate {
         Kirigami.Units.gridUnit * 2.4)
     leftPadding: Kirigami.Units.smallSpacing + 3
     rightPadding: Kirigami.Units.smallSpacing
-    topPadding: Kirigami.Units.smallSpacing
-    bottomPadding: Kirigami.Units.smallSpacing
+    // The two text lines fill the row's content height, so the old single
+    // smallSpacing left the second line's descenders against the separator.
+    // Symmetric padding keeps the block centred with room below it.
+    topPadding: Math.round(Kirigami.Units.smallSpacing * 2)
+    bottomPadding: Math.round(Kirigami.Units.smallSpacing * 2)
     hoverEnabled: true
     activeFocusOnTab: true
 
