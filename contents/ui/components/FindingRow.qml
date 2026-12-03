@@ -175,12 +175,19 @@ PlasmaComponents3.ItemDelegate {
         return parts.join(" · ");
     }
 
-    contentItem: ColumnLayout {
-        spacing: 1
+    contentItem: RowLayout {
+        spacing: Kirigami.Units.smallSpacing
 
-        RowLayout {
+        // The two text lines share the left column; the fix, triage and hide
+        // actions stay vertically centred across both of them.
+
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
+            spacing: 1
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
 
             PlasmaComponents3.Label {
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 2
@@ -274,8 +281,151 @@ PlasmaComponents3.ItemDelegate {
                 }
             }
 
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.gridUnit * 2
+                + Kirigami.Units.smallSpacing
+            spacing: Kirigami.Units.smallSpacing
+            visible: root.sourceText.length > 0 || root.originChain.length > 0
+
+            // The package source sits under the CVE; the origin chain starts
+            // under the package name, in the next column.
+            Item {
+                id: sourceColumn
+
+                Layout.preferredWidth: root.cveWidth
+                Layout.minimumWidth: root.cveWidth
+                Layout.maximumWidth: root.cveWidth
+                implicitHeight: sourceRow.implicitHeight
+
+                // The channel is allowed to elide; the revision stays
+                // readable at the end of the cell. The full pair is in the
+                // tooltip.
+                RowLayout {
+                    id: sourceRow
+
+                    anchors.fill: parent
+                    spacing: Kirigami.Units.smallSpacing
+
+                    PlasmaComponents3.Label {
+                        id: sourceLabel
+
+                        Layout.maximumWidth: Math.max(0, root.cveWidth
+                            - sourceRevMetrics.width - Kirigami.Units.smallSpacing)
+                        text: root.sourceNameFits || root.sourceRef.length === 0
+                            ? root.sourceName : root.sourceRef
+                        visible: text.length > 0
+                        color: root.theme ? root.theme.mutedText : Kirigami.Theme.disabledTextColor
+                        font.family: Kirigami.Theme.smallFont.family
+                        font.pointSize: Math.max(6, Kirigami.Theme.smallFont.pointSize - 1)
+                        elide: Text.ElideRight
+                    }
+
+                    PlasmaComponents3.Label {
+                        text: root.sourceRev
+                        visible: text.length > 0
+                        color: root.theme ? root.theme.mutedText : Kirigami.Theme.disabledTextColor
+                        font.family: Kirigami.Theme.smallFont.family
+                        font.pointSize: Math.max(6, Kirigami.Theme.smallFont.pointSize - 1)
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+
+                HoverHandler {
+                    id: sourceHover
+                    cursorShape: Qt.WhatsThisCursor
+                }
+
+                QQC2.ToolTip.text: root.sourceTooltip
+                QQC2.ToolTip.visible: sourceHover.hovered
+                    && QQC2.ToolTip.text.length > 0
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                visible: root.originChain.length > 0
+
+                PlasmaComponents3.Label {
+                    text: "↳"
+                    color: root.theme ? root.theme.faintText : Kirigami.Theme.disabledTextColor
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                }
+
+                Item {
+                    id: originAnchor
+
+                    Layout.fillWidth: true
+                    implicitHeight: chainLabel.implicitHeight
+
+                    PlasmaComponents3.Label {
+                        id: chainLabel
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.originChain
+                        color: root.theme ? root.theme.mutedText : Kirigami.Theme.disabledTextColor
+                        font.family: Kirigami.Theme.smallFont.family
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        elide: Text.ElideRight
+                    }
+
+                    Timer {
+                        id: originHoverTimer
+
+                        interval: root.previewDelay
+                        repeat: false
+                        onTriggered: {
+                            if (!chainHover.hovered || !root.originInfo) {
+                                return;
+                            }
+                            const point = originAnchor.mapToItem(null, 0, 0);
+                            root.originPreviewRequested(root.originInfo, {
+                                x: point.x,
+                                y: point.y,
+                                width: originAnchor.width,
+                                height: originAnchor.height
+                            });
+                        }
+                    }
+
+                    HoverHandler {
+                        id: chainHover
+                        cursorShape: Qt.PointingHandCursor
+
+                        onHoveredChanged: {
+                            if (hovered) {
+                                originHoverTimer.restart();
+                            } else {
+                                originHoverTimer.stop();
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            if (root.originPrimary) {
+                                root.filterOriginRequested(root.originPrimary);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        }
+
             Rectangle {
                 id: fixPill
+
+                Layout.alignment: Qt.AlignVCenter
 
                 readonly property color tone: root.theme && root.fix
                     ? root.theme.fixColor(root.fix.bucket)
@@ -443,6 +593,8 @@ PlasmaComponents3.ItemDelegate {
             PlasmaComponents3.ToolButton {
                 id: hideButton
 
+                Layout.alignment: Qt.AlignVCenter
+
                 objectName: "hideFindingButton"
                 visible: !!(root.rowData && root.rowData.id && root.rowData.package)
                 Layout.preferredWidth: root.hideActionWidth
@@ -488,145 +640,6 @@ PlasmaComponents3.ItemDelegate {
                 QQC2.ToolTip.visible: hovered
                     && QQC2.ToolTip.text.length > 0
             }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: Kirigami.Units.gridUnit * 2
-                + Kirigami.Units.smallSpacing
-            spacing: Kirigami.Units.smallSpacing
-            visible: root.sourceText.length > 0 || root.originChain.length > 0
-
-            // The package source sits under the CVE; the origin chain starts
-            // under the package name, in the next column.
-            Item {
-                id: sourceColumn
-
-                Layout.preferredWidth: root.cveWidth
-                Layout.minimumWidth: root.cveWidth
-                Layout.maximumWidth: root.cveWidth
-                implicitHeight: sourceRow.implicitHeight
-
-                // The channel is allowed to elide; the revision stays
-                // readable at the end of the cell. The full pair is in the
-                // tooltip.
-                RowLayout {
-                    id: sourceRow
-
-                    anchors.fill: parent
-                    spacing: Kirigami.Units.smallSpacing
-
-                    PlasmaComponents3.Label {
-                        id: sourceLabel
-
-                        Layout.maximumWidth: Math.max(0, root.cveWidth
-                            - sourceRevMetrics.width - Kirigami.Units.smallSpacing)
-                        text: root.sourceNameFits || root.sourceRef.length === 0
-                            ? root.sourceName : root.sourceRef
-                        visible: text.length > 0
-                        color: root.theme ? root.theme.mutedText : Kirigami.Theme.disabledTextColor
-                        font.family: Kirigami.Theme.smallFont.family
-                        font.pointSize: Math.max(6, Kirigami.Theme.smallFont.pointSize - 1)
-                        elide: Text.ElideRight
-                    }
-
-                    PlasmaComponents3.Label {
-                        text: root.sourceRev
-                        visible: text.length > 0
-                        color: root.theme ? root.theme.mutedText : Kirigami.Theme.disabledTextColor
-                        font.family: Kirigami.Theme.smallFont.family
-                        font.pointSize: Math.max(6, Kirigami.Theme.smallFont.pointSize - 1)
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
-
-                HoverHandler {
-                    id: sourceHover
-                    cursorShape: Qt.WhatsThisCursor
-                }
-
-                QQC2.ToolTip.text: root.sourceTooltip
-                QQC2.ToolTip.visible: sourceHover.hovered
-                    && QQC2.ToolTip.text.length > 0
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-                visible: root.originChain.length > 0
-
-                PlasmaComponents3.Label {
-                    text: "↳"
-                    color: root.theme ? root.theme.faintText : Kirigami.Theme.disabledTextColor
-                    font.family: Kirigami.Theme.smallFont.family
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                }
-
-                Item {
-                    id: originAnchor
-
-                    Layout.fillWidth: true
-                    implicitHeight: chainLabel.implicitHeight
-
-                    PlasmaComponents3.Label {
-                        id: chainLabel
-
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.originChain
-                        color: root.theme ? root.theme.mutedText : Kirigami.Theme.disabledTextColor
-                        font.family: Kirigami.Theme.smallFont.family
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
-                        elide: Text.ElideRight
-                    }
-
-                    Timer {
-                        id: originHoverTimer
-
-                        interval: root.previewDelay
-                        repeat: false
-                        onTriggered: {
-                            if (!chainHover.hovered || !root.originInfo) {
-                                return;
-                            }
-                            const point = originAnchor.mapToItem(null, 0, 0);
-                            root.originPreviewRequested(root.originInfo, {
-                                x: point.x,
-                                y: point.y,
-                                width: originAnchor.width,
-                                height: originAnchor.height
-                            });
-                        }
-                    }
-
-                    HoverHandler {
-                        id: chainHover
-                        cursorShape: Qt.PointingHandCursor
-
-                        onHoveredChanged: {
-                            if (hovered) {
-                                originHoverTimer.restart();
-                            } else {
-                                originHoverTimer.stop();
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            if (root.originPrimary) {
-                                root.filterOriginRequested(root.originPrimary);
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 
     TapHandler {
