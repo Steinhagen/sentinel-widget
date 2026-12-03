@@ -434,6 +434,65 @@ class TrackerApplicabilityTests(unittest.TestCase):
         self.assertEqual(compact["ignored_packages"], ["openssh"])
         self.assertEqual(list(compact["packages"]), ["openssh_gssapi"])
 
+    def test_compact_suggestion_reads_the_nested_package_branches(self):
+        # The tracker nests the branch table under packages.<name>.package;
+        # reading only the flat shape dropped every fix branch.
+        compact = STATUS.compact_suggestion({
+            "id": 3626,
+            "status": "published",
+            "issue_code": "NIXPKGS-2026-3162",
+            "packages": {
+                "brotli": {
+                    "package": {
+                        "branches": {
+                            "master": {
+                                "version": "1.2.0",
+                                "status": "unknown",
+                                "src_position": "https://example.invalid/brotli.nix#L70",
+                            },
+                        },
+                    },
+                    "status": "active",
+                },
+            },
+            "affected_products": [],
+        })
+        self.assertEqual(compact["packages"], {
+            "brotli": {
+                "master": {
+                    "version": "1.2.0",
+                    "status": "unknown",
+                    "src_position": "https://example.invalid/brotli.nix#L70",
+                },
+            },
+        })
+
+    def test_compact_issue_reads_the_nested_github_issue(self):
+        issue = STATUS.compact_issue({
+            "code": "NIXPKGS-2026-3162",
+            "status": "A",
+            "github_issue": {
+                "url": "https://github.com/nixos/nixpkgs/issues/577796",
+                "state": "ISSUE_COMPLETED",
+                "closed_by": [{
+                    "url": "https://github.com/nixos/nixpkgs/pull/577208",
+                    "state": "PULL_REQUEST_MERGED",
+                }],
+            },
+        }, "NIXPKGS-2026-3162")
+        self.assertEqual(issue["github_issue_url"],
+                         "https://github.com/nixos/nixpkgs/issues/577796")
+        self.assertEqual(issue["state"], "closed")
+
+    def test_compact_issue_keeps_the_legacy_shape(self):
+        issue = STATUS.compact_issue({
+            "code": "NIXPKGS-2026-1",
+            "github_issue_url": "https://example.invalid/1",
+            "github_issue_state": ["OPEN"],
+        }, "NIXPKGS-2026-1")
+        self.assertEqual(issue["github_issue_url"], "https://example.invalid/1")
+        self.assertEqual(issue["state"], "open")
+
 
 if __name__ == "__main__":
     unittest.main()

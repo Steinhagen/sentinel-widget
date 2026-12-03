@@ -365,8 +365,16 @@ def compact_suggestion(suggestion):
     """Keep only what the applet needs, dropping descriptions and maintainers."""
     packages = {}
     for name, info in (suggestion.get("packages") or {}).items():
+        # The tracker inlines the branch table in the package value, but the
+        # current API wraps it in a nested "package" object:
+        #   {"brotli": {"package": {"branches": {...}}, "status": "active"}}
+        # Reading only the flat shape made every finding lose its branches and
+        # the applet fall back to n/a.
+        source = info
+        if isinstance(info, dict) and isinstance(info.get("package"), dict):
+            source = info["package"]
         branches = {}
-        for branch, data in (info.get("branches") or {}).items():
+        for branch, data in ((source or {}).get("branches") or {}).items():
             branches[branch] = {
                 "version": data.get("version"),
                 "status": data.get("status"),
@@ -419,6 +427,33 @@ def fetch_tracker_entry(cve, deadline, stop, token, limiter, flags):
     }, None
 
 
+def compact_issue(payload, code):
+    """Normalise the tracker issue payload across API versions.
+
+    Older responses exposed github_issue_url and a github_issue_state list;
+    current ones nest a github_issue object with a url and a state such as
+    ISSUE_OPEN or ISSUE_COMPLETED.
+    """
+    github = payload.get("github_issue")
+    github = github if isinstance(github, dict) else {}
+    state = ""
+    raw = str(github.get("state") or "").upper()
+    if raw.endswith("OPEN"):
+        state = "open"
+    elif raw.endswith("COMPLETED") or raw.endswith("CLOSED"):
+        state = "closed"
+    if not state:
+        for value in payload.get("github_issue_state") or []:
+            if value in ("OPEN", "CLOSED"):
+                state = value.lower()
+                break
+    return {
+        "code": payload.get("code") or code,
+        "github_issue_url": github.get("url") or payload.get("github_issue_url"),
+        "state": state,
+    }
+
+
 def fetch_issue_entry(code, deadline, stop, token, limiter, flags):
     """Look up a NIXPKGS security issue for its GitHub issue/fix link."""
     limiter.wait()
@@ -448,17 +483,10 @@ def fetch_issue_entry(code, deadline, stop, token, limiter, flags):
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
         return None, str(error)
 
-    state = ""
-    for value in payload.get("github_issue_state") or []:
-        if value in ("OPEN", "CLOSED"):
-            state = value.lower()
-            break
     return {
         "checked_at": int(time.time()),
         "found": True,
-        "code": payload.get("code") or code,
-        "github_issue_url": payload.get("github_issue_url"),
-        "state": state,
+        **compact_issue(payload, code),
     }, None
 
 
@@ -1598,13 +1626,15 @@ def tracker_mode(status_path, cache_path):
     issues = cache.setdefault("issues", {})
     probe_cache = cache.setdefault("branches", {})
     # v2 stores the master source URL and issue metadata, v4 the probed branch
-    # versions, v5 the channel revisions; refresh old entries once so the
-    # applet can show the fix state.
-    if int(cache.get("version", 1)) < 6:
+    # versions, v5 the channel revisions, v7 the branches nested under
+    # packages.<name>.package. Refresh once so entries cached by the old
+    # parser (empty packages, empty issue state) get their fix data back.
+    if int(cache.get("version", 1)) < 7:
         entries.clear()
+        issues.clear()
         probe_cache.clear()
         cache.pop("channels", None)
-        cache["version"] = 6
+        cache["version"] = 7
     now = int(time.time())
     for cve in list(entries):
         if now - int(entries[cve].get("checked_at", 0)) > TRACKER_CACHE_MAX_AGE:
