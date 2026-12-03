@@ -42,6 +42,9 @@ Current schema version: **7**.
 | `error` | string/null | Last scan error, if any |
 | `source` | object | Nixpkgs source the scanned system was built from; see below |
 | `tracker` | object | Tracker progress; see below |
+| `triage_ready` | bool | `false` while the tracker/triage pass is still running |
+| `triage_failed` | bool | The last triage pass failed; the previous verdicts are kept |
+| `triage_coverage` | object | `{ referenced, resolved }`: how many CVE records the pass could read |
 | `vulnerabilities` | array | Finding records; older files may use `top` |
 
 Legacy compatibility:
@@ -108,9 +111,12 @@ report at `/var/lib/sentinel/triage.json`, shaped
 joined to findings by `id`, `package` and `version`.
 
 With the triage setting enabled, findings whose verdict is `suppressed` are
-hidden from the list, the counts and the panel badge. `confirmed` and
-`unverified` findings stay visible; `unverified` means the tool could not
-prove the match either way.
+hidden from the list, the counts and the panel badge. The **Unverified
+findings** setting (also enabled by default) hides `unverified` rows, except
+those whose only reason is `no-cve-data`: the pass never read a CVE record for
+them, so they are unknown rather than doubtful and stay visible. When
+`triage_coverage.resolved` is 0 the applet also warns that no CVE record could
+be read instead of presenting an empty list as triaged.
 
 ### `origins`
 

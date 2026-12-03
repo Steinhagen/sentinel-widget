@@ -110,6 +110,25 @@ export function normalizeTracker(raw) {
     return tracker;
 }
 
+/**
+ * How many CVE records the triage pass could read, written by
+ * `triage.mjs --embed`. Null on older status files without the field.
+ */
+export function normalizeTriageCoverage(raw) {
+    if (!raw || typeof raw !== "object") {
+        return null;
+    }
+    const referenced = Number(raw.referenced);
+    const resolved = Number(raw.resolved);
+    if (!isFinite(referenced) || !isFinite(resolved)) {
+        return null;
+    }
+    return {
+        referenced: Math.max(0, referenced),
+        resolved: Math.max(0, resolved)
+    };
+}
+
 export function normalizeSeverityCounts(raw, vulnerabilities) {
     if (raw && typeof raw === "object") {
         return {
@@ -159,6 +178,7 @@ export function fingerprint(report) {
         report.stamp,
         report.error,
         JSON.stringify(report.source),
+        JSON.stringify(report.triageCoverage),
         JSON.stringify(report.vulnerabilities)
     ];
     return fnv1a(parts.join("|"));
@@ -186,6 +206,7 @@ export function normalizeReport(raw) {
         source: normalizeSource(source.source),
         triageReady: source.triage_ready !== false,
         triageFailed: source.triage_failed === true,
+        triageCoverage: normalizeTriageCoverage(source.triage_coverage),
         vulnerabilities: vulnerabilities,
         tracker: tracker
     };

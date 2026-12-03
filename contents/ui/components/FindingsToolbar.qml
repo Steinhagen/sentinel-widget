@@ -17,6 +17,8 @@ RowLayout {
     property int visibleCount: 0
     property int totalCount: 0
     property int hiddenCount: 0
+    // { unverified, suppressed, ignored, osv, other } for the tooltip.
+    property var hiddenBreakdown: null
     property string groupBy: "none"
     property bool cardsVisible: false
     property bool hiddenMode: false
@@ -202,7 +204,7 @@ RowLayout {
             QQC2.ToolTip.text: root.labels
                 ? (root.hiddenMode
                     ? root.labels.showAllFindings()
-                    : root.labels.triageHiddenTooltip())
+                    : root.labels.hiddenTooltip(root.hiddenBreakdown))
                 : ""
             QQC2.ToolTip.visible: hiddenHover.containsMouse
                 && QQC2.ToolTip.text.length > 0

@@ -113,9 +113,10 @@ PlasmaExtras.Representation {
         }
         scanning: root.store.scanning
         trackerBusy: root.store.trackerBusy
+        triagePending: root.store.triagePending
         serviceActive: root.store.serviceActive
         progress: root.store.progress
-        trackerWarningText: root.labels.trackerWarningText(root.store)
+        trackerWarningText: root.labels.trackerWarningText(root.store, root.vm)
         labels: root.labels
         theme: root.theme
         onScanRequested: root.scanRequested()
@@ -165,6 +166,7 @@ PlasmaExtras.Representation {
                 visibleCount: root.vm.visibleCount
                 totalCount: root.vm.displayTotalCount
                 hiddenCount: root.vm.hiddenCount
+                hiddenBreakdown: root.vm.hiddenBreakdown
                 hiddenMode: root.vm.showHidden
                 groupBy: root.vm.groupBy
                 cardsVisible: root.vm.hasFindings && !root.compactLayout

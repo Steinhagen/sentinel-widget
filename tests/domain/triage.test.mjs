@@ -6,6 +6,7 @@ import {
     isForcedVisible,
     isIgnored,
     isOsvFinding,
+    isUnverifiedHidden,
     isVerdict,
     keyOf,
     parseTriageText,
@@ -155,6 +156,48 @@ test("only suppressed findings are removed", () => {
         visible.map((finding) => finding.id),
         ["CVE-2021-35049", "CVE-2026-2"],
     );
+});
+
+test("unverified findings without CVE data stay visible", () => {
+    const finding = {
+        id: "CVE-2021-35049",
+        package: "network",
+        version: "3.2.8.0",
+        verdict: "unverified",
+        verdict_reasons: ["no-cve-data"],
+    };
+    // The pass never read a CVE record, so it cannot claim the finding was
+    // checked; hiding it would pretend it was.
+    assert.equal(isUnverifiedHidden(finding, null), false);
+    assert.equal(visibleFindings([finding], null, true, [], true).length, 1);
+    assert.equal(reviewCount([finding], null, true), 0);
+
+    // A different unverified reason is examined data and is still hidden.
+    const ambiguous = {
+        ...finding,
+        verdict_reasons: ["product-only-match"],
+    };
+    assert.equal(isUnverifiedHidden(ambiguous, null), true);
+    assert.equal(visibleFindings([ambiguous], null, true, [], true).length, 0);
+
+    // The sidecar report carries the same reason and its coverage.
+    const parsed = parseTriageText(JSON.stringify({
+        cves: { referenced: 637, resolved: 0 },
+        findings: [{
+            id: finding.id,
+            package: finding.package,
+            version: finding.version,
+            verdict: "unverified",
+            reasons: ["no-cve-data"],
+        }],
+    }));
+    assert.deepEqual(parsed.coverage, { referenced: 637, resolved: 0 });
+    const plain = {
+        id: finding.id,
+        package: finding.package,
+        version: finding.version,
+    };
+    assert.equal(visibleFindings([plain], parsed, true, [], true).length, 1);
 });
 
 test("a pair ignored from the applet is suppressed without a report", () => {

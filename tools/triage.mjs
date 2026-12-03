@@ -1314,7 +1314,10 @@ function parseArgs(argv) {
         out: null,
         embed: false,
         ignore: null,
-        fetch: false,
+        // Fetch by default: without the CVE records every CVE that the Nixpkgs
+        // tracker did not publish ends up `unverified` with `no-cve-data`,
+        // which the applet would then hide as if it had checked them.
+        fetch: true,
         concurrency: 6,
         only: null,
         limit: null,
@@ -1351,6 +1354,9 @@ function parseArgs(argv) {
                 break;
             case "--fetch":
                 options.fetch = true;
+                break;
+            case "--offline":
+                options.fetch = false;
                 break;
             case "--concurrency":
                 options.concurrency = Number(next());
@@ -1402,7 +1408,8 @@ async function main() {
                 "  --status FILE       status.json (default /var/lib/sentinel/status.json)",
                 "  --evidence FILE     evidence.json (optional)",
                 "  --cache DIR         CVE cache directory",
-                "  --fetch             download missing CVE records",
+                "  --fetch             download missing CVE records (default)",
+                "  --offline           use only the cached CVE records",
                 "  --concurrency N     parallel downloads (default 6)",
                 "  --ignore FILE       manual dismissal list",
                 "  --only IDS          comma separated CVE ids",
@@ -1460,6 +1467,17 @@ async function main() {
     });
     const { totals, reasons } = summarize(results);
 
+    // A pass without CVE data cannot check identity or version ranges. Say so
+    // loudly: the applet uses this coverage to keep `no-cve-data` findings
+    // visible instead of hiding them as if they had been reviewed.
+    if (cveIds.length > 0 && fetched === 0) {
+        process.stderr.write(
+            `warning: 0 of ${cveIds.length} CVE records available`
+            + (options.fetch ? " (download failed)" : " (cache is empty; --offline)")
+            + "; findings without tracker data stay unverified\n",
+        );
+    }
+
     const report = {
         schema_version: 1,
         generated_at: new Date().toISOString(),
@@ -1493,6 +1511,12 @@ async function main() {
         raw.triage_ready = true;
         raw.triage_failed = false;
         raw.triage_updated_at = new Date().toISOString();
+        // How much of the CVE list the pass could actually read. The applet
+        // keeps unverified findings visible when this is zero.
+        raw.triage_coverage = {
+            referenced: cveIds.length,
+            resolved: fetched,
+        };
         const temporary = `${options.status}.tmp`;
         await writeFile(temporary, `${JSON.stringify(raw, null, 2)}\n`);
         await rename(temporary, options.status);

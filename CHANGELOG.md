@@ -23,6 +23,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The triage pass now downloads the CVE records it needs (`--fetch` in the
+  tracker service, and the tool's default). Previously the service only used an
+  empty cache, resolved 0 of the scan's CVEs, and every finding without a
+  Nixpkgs tracker verdict became `unverified`/`no-cve-data`; the enabled-by-
+  default **Unverified findings** setting then hid almost the whole report (826
+  of 879 findings in the reported scan) and the panel badge showed only the
+  handful the tracker had published. The tool now records `triage_coverage`
+  (`referenced`, `resolved`) in `status.json`, and the header shows an
+  indeterminate progress bar while the first CVE download runs instead of
+  looking idle with the previous report on screen.
+- Findings whose only triage reason is `no-cve-data` are no longer hidden by
+  **Unverified findings**: the pass never read their CVE record, so they are
+  unknown rather than doubtful. The header warns when `triage_coverage` is
+  empty, and the hidden-count tooltip now names the reasons (unverified, false
+  positives, ignored, OSV) instead of a single opaque number.
 - The risk, severity and fix cards now follow the hidden view too. Their
   counts, maximum severity, affected packages and unique CVEs describe the
   list currently on screen, so filtering the hidden list from a card no longer

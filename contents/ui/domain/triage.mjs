@@ -76,11 +76,18 @@ export function parseTriageText(text) {
         };
         counts[verdict] += 1;
     }
+    const coverage = raw && raw.cves && typeof raw.cves === "object"
+        ? {
+            referenced: Number(raw.cves.referenced) || 0,
+            resolved: Number(raw.cves.resolved) || 0
+        }
+        : null;
     return {
         ok: true,
         byKey: byKey,
         counts: counts,
-        fingerprint: fnv1a(JSON.stringify(byKey))
+        coverage: coverage,
+        fingerprint: fnv1a(JSON.stringify({ byKey: byKey, coverage: coverage }))
     };
 }
 
@@ -204,6 +211,21 @@ export function isOsvFinding(finding) {
     return /^OSV-/i.test(stringOf(finding && finding.id));
 }
 
+/**
+ * Whether the "Unverified findings" setting hides this finding.
+ *
+ * A finding whose CVE record could not be loaded (`no-cve-data`) was never
+ * examined: the pass knows neither its vendor/product nor its version range.
+ * That is unknown, not doubtful, so it stays visible for review instead of
+ * being hidden as if the triage had judged it.
+ */
+export function isUnverifiedHidden(finding, triage) {
+    if (verdictOf(finding, triage) !== TriagedVerdict.UNVERIFIED) {
+        return false;
+    }
+    return detailsOf(finding, triage).reasons.indexOf("no-cve-data") < 0;
+}
+
 /** The findings left after optionally hiding all OSV advisories. */
 export function hideOsvFindings(findings, hideOsv, forcedVisible) {
     const source = arrayOf(findings);
@@ -239,7 +261,7 @@ export function visibleFindings(findings, triage, enabled, ignoredPairs,
         if (hideSuppressed && verdict === TriagedVerdict.SUPPRESSED) {
             continue;
         }
-        if (hideReview && verdict === TriagedVerdict.UNVERIFIED) {
+        if (hideReview && isUnverifiedHidden(finding, triage)) {
             continue;
         }
         visible.push(finding);
@@ -277,7 +299,7 @@ export function reviewCount(findings, triage, hideUnverified, ignoredPairs) {
         if (isIgnored(finding, ignoredPairs)) {
             continue;
         }
-        if (verdictOf(finding, triage) === TriagedVerdict.UNVERIFIED) {
+        if (isUnverifiedHidden(finding, triage)) {
             count += 1;
         }
     }

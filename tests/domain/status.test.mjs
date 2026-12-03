@@ -32,6 +32,27 @@ test("parse a v7 status file", () => {
     assert.ok(report.trackerFingerprint.length === 8);
 });
 
+test("triage coverage is normalized and fingerprinted", () => {
+    const raw = clone(v7Raw);
+    raw.triage_coverage = { referenced: 637, resolved: 0 };
+    const report = normalizeReport(raw);
+    assert.deepEqual(report.triageCoverage, { referenced: 637, resolved: 0 });
+
+    const resolved = normalizeReport({
+        ...clone(v7Raw),
+        triage_coverage: { referenced: 637, resolved: 637 },
+    });
+    assert.deepEqual(resolved.triageCoverage, { referenced: 637, resolved: 637 });
+    assert.notEqual(report.fingerprint, resolved.fingerprint);
+
+    // Older files and malformed values degrade to null, not a crash.
+    assert.equal(normalizeReport(clone(v7Raw)).triageCoverage, null);
+    assert.equal(normalizeReport({ triage_coverage: "nope" }).triageCoverage, null);
+    assert.equal(normalizeReport({
+        triage_coverage: { referenced: "x", resolved: 1 },
+    }).triageCoverage, null);
+});
+
 test("legacy top and fallback counts", () => {
     const result = parseStatusText(JSON.stringify(legacyRaw));
     assert.equal(result.ok, true);

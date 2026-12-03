@@ -68,13 +68,16 @@ let
       ${stateDir}/status.json ${cacheDir}/tracker-cache.json >>"$log" 2>&1
 
     # Classify the findings and fold the verdicts into status.json, so the
-    # applet reads a single file. A triage failure must not fail the scan;
+    # applet reads a single file. `--fetch` keeps the CVE cache warm; without
+    # it the pass can only use tracker verdicts and everything else becomes
+    # `unverified`/`no-cve-data`. A triage failure must not fail the scan;
     # the previous verdicts stay in place.
     if ! ${pkgs.nodejs}/bin/node ${../tools/triage.mjs} \
         --status ${stateDir}/status.json \
         --evidence ${stateDir}/evidence.json \
         --cache ${cacheDir}/triage-cache \
         --ignore ${stateDir}/triage-ignore.json \
+        --fetch \
         --embed >>"$log" 2>&1; then
       echo "WARN     triage pass failed, keeping the previous verdicts" >>"$log"
       ${pkgs.python3}/bin/python3 ${./backend/sentinel-status.py} \

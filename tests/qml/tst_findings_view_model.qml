@@ -88,6 +88,7 @@ TestCase {
         compare(env.vm.hideOsv, true);
         compare(env.vm.totalCount, 12);
         compare(env.vm.hiddenCount, 1);
+        compare(env.vm.hiddenBreakdown.osv, 1);
         verify(!env.vm.rows.some(row => /^OSV-/.test(row.id)));
 
         env.vm.hideOsv = false;
@@ -442,6 +443,71 @@ TestCase {
 
         const plain = env.vm.rows.find(row => row.id === "CVE-2021-35049");
         compare(plain.needsReview, false);
+
+        env.vm.destroy();
+        env.store.destroy();
+        env.labels.destroy();
+        env.clock.destroy();
+    }
+
+    function test_unverified_rows_without_cve_data_stay_visible() {
+        const env = testCase.makeVm();
+        env.store.triage = Triage.parseTriageText(JSON.stringify({
+            cves: { referenced: 637, resolved: 0 },
+            findings: [{
+                id: "CVE-2026-111497",
+                package: "brotli",
+                version: "1.2.1",
+                verdict: "unverified",
+                reasons: ["no-cve-data"]
+            }]
+        }));
+        env.store.triageRevision += 1;
+
+        // The setting is on, but the pass never read a CVE record: the row is
+        // unknown, not doubtful, so it stays in the list.
+        compare(env.vm.hideUnverified, true);
+        compare(env.vm.totalCount, 13);
+        compare(env.vm.hiddenCount, 0);
+        compare(env.vm.triageWithoutData, true);
+        compare(env.vm.hiddenBreakdown.unverified, 0);
+        verify(env.vm.rows.some(row => row.id === "CVE-2026-111497"));
+
+        // Suppressed rows are still hidden, and the breakdown names the reason.
+        env.store.triage = Triage.parseTriageText(JSON.stringify({
+            cves: { referenced: 637, resolved: 0 },
+            findings: [{
+                id: "CVE-2021-35049",
+                package: "network",
+                version: "3.2.8.0",
+                verdict: "suppressed",
+                reasons: ["version-not-affected"]
+            }]
+        }));
+        env.store.triageRevision += 1;
+        compare(env.vm.hiddenCount, 1);
+        compare(env.vm.hiddenBreakdown.suppressed, 1);
+        compare(env.vm.hiddenBreakdown.unverified, 0);
+
+        env.vm.destroy();
+        env.store.destroy();
+        env.labels.destroy();
+        env.clock.destroy();
+    }
+
+    function test_triage_coverage_comes_from_the_report() {
+        const env = testCase.makeVm();
+        const raw = testCase.loadFixture("status-v7.json");
+        raw.triage_coverage = { referenced: 12, resolved: 0 };
+        raw.vulnerabilities[0].verdict = "unverified";
+        raw.vulnerabilities[0].verdict_reasons = ["no-cve-data"];
+        env.store.report = Status.normalizeReport(raw);
+
+        compare(env.vm.triageCoverage.referenced, 12);
+        compare(env.vm.triageCoverage.resolved, 0);
+        compare(env.vm.triageWithoutData, true);
+        compare(env.vm.hiddenCount, 0);
+        verify(env.vm.rows.some(row => row.id === "CVE-2026-111497"));
 
         env.vm.destroy();
         env.store.destroy();

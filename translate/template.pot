@@ -524,6 +524,10 @@ msgid "Scanning for vulnerabilities…"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
+msgid "Triaging findings against the CVE records…"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
 msgctxt "number of vulnerabilities"
 msgid "999+"
 msgstr ""
@@ -1037,4 +1041,47 @@ msgstr ""
 
 #: contents/ui/main.qml
 msgid "Open Nixpkgs Security Tracker"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 unverified finding"
+msgid_plural "%1 unverified findings"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 false positive"
+msgid_plural "%1 false positives"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 ignored finding"
+msgid_plural "%1 ignored findings"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 OSV advisory"
+msgid_plural "%1 OSV advisories"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 other hidden finding"
+msgid_plural "%1 other hidden findings"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: contents/ui/components/Labels.qml
+msgid "Hidden: %1. Click to show them."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The triage pass could not read any CVE record; unverified findings are shown."
 msgstr ""

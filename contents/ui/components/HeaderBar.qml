@@ -18,6 +18,7 @@ PlasmaExtras.PlasmoidHeading {
     property string detailTooltip: ""
     property bool scanning: false
     property bool trackerBusy: false
+    property bool triagePending: false
     property bool serviceActive: false
     property var progress: null
     property string trackerWarningText: ""
@@ -136,14 +137,17 @@ PlasmaExtras.PlasmoidHeading {
             ScanProgress {
                 id: headerProgress
 
-                active: root.scanning || root.trackerBusy
-                indeterminate: (root.scanning && !root.trackerBusy)
+                active: root.scanning || root.trackerBusy || root.triagePending
+                indeterminate: root.triagePending
+                    || (root.scanning && !root.trackerBusy)
                     || (root.trackerBusy && (!root.progress || root.progress.total <= 0))
                 ratio: root.progress
                     ? root.progress.done / Math.max(1, root.progress.total) : 0
-                tooltipText: root.scanning
-                    ? (root.labels ? root.labels.scanningForVulnerabilities() : "")
-                    : (root.labels ? root.labels.trackerProgressText(root.progress) : "")
+                tooltipText: root.triagePending
+                    ? (root.labels ? root.labels.triagingFindings() : "")
+                    : (root.scanning
+                        ? (root.labels ? root.labels.scanningForVulnerabilities() : "")
+                        : (root.labels ? root.labels.trackerProgressText(root.progress) : ""))
                 theme: root.theme
             }
 

@@ -18,7 +18,7 @@ product the CVE actually describes.
 | Verdict | Meaning | Default handling |
 | --- | --- | --- |
 | `confirmed` | The CVE identity matches and the installed version is in range, or a human/ecosystem verdict says so; a tracker issue confirms identity only after the version/fix check | keep |
-| `unverified` | Identity is ambiguous, or the CVE has no usable data | review; do not claim affected |
+| `unverified` | Identity is ambiguous, or the CVE has no usable data | review; hidden by default, except `no-cve-data` |
 | `suppressed` | The match is provably wrong: other product, other version, or a human rejected it | hide |
 
 `unverified` is a first-class outcome. The tool never deletes a finding and
@@ -179,9 +179,11 @@ nix develop --command node tools/triage.mjs \
 ```
 
 - `--fetch` downloads missing CVE records from the [CVE List
-  V5](https://github.com/CVEProject/cvelistV5) into
-  `~/.cache/sentinel-triage`; later runs work offline. Without `--fetch`, the
-  tool only uses what is already cached.
+  V5](https://github.com/CVEProject/cvelistV5) into the cache
+  (`~/.cache/sentinel-triage` by default); later runs reuse the cache. It is
+  the default; `--offline` uses only the records already cached. A pass that
+  resolves none of the referenced CVEs warns in the log, and the applet keeps
+  the affected findings visible instead of hiding them as unverified.
 - `--only CVE-…,CVE-…` and `--limit N` keep a run short.
 - `--quiet` suppresses the summary; the JSON report is written with `--out`.
 - `--ignore FILE` applies a dismissal list; see below.
@@ -292,6 +294,7 @@ node tools/triage.mjs \
     --evidence /var/lib/sentinel/evidence.json \
     --cache /var/cache/sentinel/triage-cache \
     --ignore /var/lib/sentinel/triage-ignore.json \
+    --fetch \
     --embed
 ```
 
@@ -302,9 +305,12 @@ still accepts a report at `/var/lib/sentinel/triage.json` (written with
 The **Triage verdicts** setting (configure dialog, enabled by default) hides
 `suppressed` findings from the list, the summary cards, the counts and the panel
 badge. The **Unverified findings** setting (also enabled by default) hides
-`unverified` rows in the same way. The toolbar count shows hidden rows as
-`837 of 932 (+ 95 hidden findings)`; turning a setting off brings those rows
-back. When both triage settings are on, the Triaj column is hidden; turning
+`unverified` rows in the same way, except rows whose only reason is
+`no-cve-data`: those were never examined, so they stay visible and the applet
+warns that no CVE record could be read. The toolbar count shows hidden rows as
+`837 of 932 (+ 95 hidden findings)` and its tooltip names the reasons
+(unverified, false positives, ignored, OSV). Turning a setting off brings those
+rows back. When both triage settings are on, the Triaj column is hidden; turning
 either off shows it. **OSV advisories** (enabled by default) hides findings
 whose id starts with `OSV-`; it is independent of the Triaj column. `confirmed`
 findings are always shown unless they are OSV advisories and that setting is on.

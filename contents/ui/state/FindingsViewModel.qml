@@ -105,6 +105,45 @@ QtObject {
     }
 
     readonly property int hiddenCount: vm.hiddenFindings.length
+    // How much of the CVE list the triage pass could read, from the embedded
+    // `triage_coverage` (or the sidecar report's `cves` block). An empty
+    // coverage means the pass never saw a CVE record.
+    readonly property var triageCoverage: {
+        const report = vm.reportModel;
+        if (report && report.triageCoverage) {
+            return report.triageCoverage;
+        }
+        return vm.triage && vm.triage.coverage ? vm.triage.coverage : null;
+    }
+    readonly property bool triageWithoutData: vm.triageCoverage !== null
+        && vm.triageCoverage.referenced > 0
+        && vm.triageCoverage.resolved === 0
+    // Hidden rows grouped by the reason they were hidden. The toolbar uses
+    // this to explain the count instead of only showing a number.
+    readonly property var hiddenBreakdown: {
+        const counts = {
+            unverified: 0, suppressed: 0, ignored: 0, osv: 0, other: 0
+        };
+        const list = vm.hiddenFindings;
+        for (let i = 0; i < list.length; ++i) {
+            const finding = list[i];
+            if (Triage.isIgnored(finding, vm.ignoredPairs)) {
+                counts.ignored += 1;
+                continue;
+            }
+            const verdict = Triage.verdictOf(finding, vm.triage);
+            if (verdict === Triage.TriagedVerdict.UNVERIFIED) {
+                counts.unverified += 1;
+            } else if (verdict === Triage.TriagedVerdict.SUPPRESSED) {
+                counts.suppressed += 1;
+            } else if (vm.hideOsv && Triage.isOsvFinding(finding)) {
+                counts.osv += 1;
+            } else {
+                counts.other += 1;
+            }
+        }
+        return counts;
+    }
     readonly property var displayFindings: vm.showHidden
         ? vm.hiddenFindings : vm.visibleFindings
     readonly property int displayTotalCount: vm.displayFindings.length

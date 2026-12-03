@@ -125,6 +125,7 @@ QtObject {
     function showAllFindings() { return "Show all findings"; }
     function hiddenCountLabel(count) { return count + " hidden findings"; }
     function triageHiddenTooltip() { return "hidden"; }
+    function hiddenTooltip(counts) { return "hidden"; }
     function searchNixpkgsText(name) { return "search " + name; }
     function groupTitle(groupBy, key) {
         return key;

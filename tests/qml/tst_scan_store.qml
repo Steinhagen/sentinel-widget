@@ -118,11 +118,13 @@ TestCase {
         env.source.deliver(JSON.stringify(raw), "");
         compare(env.store.report, before);
         verify(env.store.deferredReport !== null);
+        compare(env.store.triagePending, true);
         raw.triage_ready = true;
         env.source.deliver(JSON.stringify(raw), "");
         verify(env.store.report !== before);
         compare(env.store.report.scannedAtMs, 1795359995000);
         verify(env.store.deferredReport === null);
+        compare(env.store.triagePending, false);
 
         env.store.destroy();
         env.source.destroy();

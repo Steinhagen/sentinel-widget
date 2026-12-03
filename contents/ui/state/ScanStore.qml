@@ -53,6 +53,11 @@ QtObject {
 
     readonly property bool hasReport: report !== null
     readonly property bool scanning: phase === "starting" || phase === "scanning"
+    // A report arrived but its triage verdicts are not embedded yet. The first
+    // pass can download hundreds of CVE records, so the header keeps a progress
+    // bar visible instead of looking idle with the previous report on screen.
+    readonly property bool triagePending: deferredReport !== null
+        && deferredReport.triageReady === false
     readonly property bool trackerBusy: tracker !== null && tracker.complete === false
     readonly property var progress: Tracker.progressOf(tracker)
     readonly property int trackerProgressTotal: progress ? progress.total : 0

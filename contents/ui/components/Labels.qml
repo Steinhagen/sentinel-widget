@@ -948,6 +948,38 @@ QtObject {
         return i18n("The parenthesised findings are hidden by the triage or OSV settings or ignored by you. Ignored findings can be restored in the settings.");
     }
 
+    function hiddenReasonSummary(counts) {
+        const value = counts || {};
+        const parts = [];
+        if (value.unverified > 0) {
+            parts.push(i18np("%1 unverified finding", "%1 unverified findings",
+                value.unverified));
+        }
+        if (value.suppressed > 0) {
+            parts.push(i18np("%1 false positive", "%1 false positives",
+                value.suppressed));
+        }
+        if (value.ignored > 0) {
+            parts.push(i18np("%1 ignored finding", "%1 ignored findings",
+                value.ignored));
+        }
+        if (value.osv > 0) {
+            parts.push(i18np("%1 OSV advisory", "%1 OSV advisories", value.osv));
+        }
+        if (value.other > 0) {
+            parts.push(i18np("%1 other hidden finding", "%1 other hidden findings",
+                value.other));
+        }
+        return parts.join(" · ");
+    }
+
+    function hiddenTooltip(counts) {
+        const summary = hiddenReasonSummary(counts);
+        return summary.length > 0
+            ? i18n("Hidden: %1. Click to show them.", summary)
+            : triageHiddenTooltip();
+    }
+
     function noMatchesText() {
         return i18n("No vulnerabilities match your search or filters.");
     }
@@ -1295,9 +1327,12 @@ QtObject {
         return name ? i18n("Show all findings for %1", name) : "";
     }
 
-    function trackerWarningText(store) {
+    function trackerWarningText(store, vm) {
         if (store.report && store.report.triageFailed) {
             return i18n("The triage pass failed; showing the last verdicts.");
+        }
+        if (vm && vm.triageWithoutData) {
+            return i18n("The triage pass could not read any CVE record; unverified findings are shown.");
         }
         return trackerProgressText(store.progress);
     }
@@ -1321,6 +1356,10 @@ QtObject {
 
     function scanningForVulnerabilities() {
         return i18n("Scanning for vulnerabilities…");
+    }
+
+    function triagingFindings() {
+        return i18n("Triaging findings against the CVE records…");
     }
 
 }
