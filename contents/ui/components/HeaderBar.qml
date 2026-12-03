@@ -173,10 +173,14 @@ PlasmaExtras.PlasmoidHeading {
                 id: scanButton
 
                 text: root.labels
-                    ? root.labels.scanButtonText(root.scanning
-                        || (root.trackerBusy && root.serviceActive))
+                    ? (root.scanning
+                        ? root.labels.scanButtonText(true)
+                        : (root.triagePending
+                            ? root.labels.triagingButtonText()
+                            : root.labels.scanButtonText(false)))
                     : ""
-                enabled: !root.scanning && !(root.trackerBusy && root.serviceActive)
+                enabled: !root.scanning && !root.triagePending
+                    && !(root.trackerBusy && root.serviceActive)
                 Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 1.65)
                 leftPadding: Kirigami.Units.gridUnit * 0.7
                 rightPadding: Kirigami.Units.gridUnit * 0.7

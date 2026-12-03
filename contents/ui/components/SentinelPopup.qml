@@ -87,7 +87,8 @@ PlasmaExtras.Representation {
         alignedWidth: root.lowerWidth
         postureLabel: root.labels.postureLabel(root.vm.state, root.store.hasReport)
         stateSummary: root.labels.stateSummary(root.store.report,
-            root.store.scanning, root.vm.affectedPackages, root.vm.maxSeverity)
+            root.store.scanning || root.store.triagePending,
+            root.vm.affectedPackages, root.vm.maxSeverity)
         stateIcon: root.labels.stateIcon(root.vm.state, root.store.hasReport,
             root.vm.maxSeverity)
         stateColor: root.theme.stateColor(root.vm.state, root.store.hasReport)

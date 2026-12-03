@@ -748,6 +748,10 @@ msgid "Scanning…"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
+msgid "Triaging…"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
 msgid "Scan now"
 msgstr ""
 

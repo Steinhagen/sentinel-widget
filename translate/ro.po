@@ -769,6 +769,10 @@ msgid "Scanning…"
 msgstr "Se scanează…"
 
 #: contents/ui/components/Labels.qml
+msgid "Triaging…"
+msgstr "Se triază…"
+
+#: contents/ui/components/Labels.qml
 msgid "Scan now"
 msgstr "Scanează acum"
 

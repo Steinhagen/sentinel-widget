@@ -689,7 +689,8 @@ QtObject {
             return i18n("Scanning for vulnerabilities…");
         }
         const relative = relativeTime(vm.lastScanAge);
-        const summary = stateSummary(vm.reportModel, store.scanning,
+        const summary = stateSummary(vm.reportModel,
+            store.scanning || store.triagePending,
             vm.affectedPackages, vm.maxSeverity);
         const detail = stateDetail(summary, relative);
         const tracker = trackerSummaryText(vm, store);
@@ -1102,6 +1103,10 @@ QtObject {
 
     function scanButtonText(scanning) {
         return scanning ? i18n("Scanning…") : i18n("Scan now");
+    }
+
+    function triagingButtonText() {
+        return i18n("Triaging…");
     }
 
     function settingsTooltip() {
