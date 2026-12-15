@@ -37,6 +37,7 @@ TestCase {
         store.refreshTimer.running = false;
         store.serviceTimer.running = false;
         store.scanTimeoutTimer.stop();
+        store.progressTimer.stop();
         return { store: store, source: source, service: service, client: client, clock: clock };
     }
 
@@ -115,16 +116,29 @@ TestCase {
         raw.scanned_at_epoch += 60;
         raw.triage_ready = false;
         raw.triage_failed = false;
+        raw.triage_progress = {
+            phase: "fetch",
+            total: 10,
+            done: 4,
+            resolved: 3,
+            failed: 1,
+            started_at_epoch: 100,
+            updated_at_epoch: 130
+        };
         env.source.deliver(JSON.stringify(raw), "");
         compare(env.store.report, before);
         verify(env.store.deferredReport !== null);
         compare(env.store.triagePending, true);
+        compare(env.store.triageProgress.done, 4);
+        compare(env.store.triageProgress.total, 10);
+        compare(env.store.refreshInterval, 3000);
         raw.triage_ready = true;
         env.source.deliver(JSON.stringify(raw), "");
         verify(env.store.report !== before);
         compare(env.store.report.scannedAtMs, 1795359995000);
         verify(env.store.deferredReport === null);
         compare(env.store.triagePending, false);
+        compare(env.store.refreshInterval, 60000);
 
         env.store.destroy();
         env.source.destroy();

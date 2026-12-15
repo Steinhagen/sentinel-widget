@@ -21,6 +21,10 @@ msgstr ""
 msgid "General"
 msgstr "General"
 
+#: contents/config/config.qml
+msgid "Ignored findings"
+msgstr "Constatări ignorate"
+
 #: contents/ui/components/Labels.qml
 msgid ""
 "The Fix pill names the stage the fix currently sits in, and “fixed” once it reached the channel this system updates from (nixos-unstable or nixos-XX.YY):\n"
@@ -253,6 +257,99 @@ msgid "closed"
 msgstr "închisă"
 
 #: contents/ui/components/Labels.qml
+msgid "Built from %1"
+msgstr "Construit din %1"
+
+#: contents/ui/components/Labels.qml
+msgid "Revision: %1"
+msgstr "Revizie: %1"
+
+#: contents/ui/components/Labels.qml
+msgid "ORIGIN"
+msgstr "ORIGINE"
+
+#: contents/ui/components/Labels.qml
+msgid "Introduced by"
+msgstr "Introdus de"
+
+#: contents/ui/components/Labels.qml
+msgid "TRAILS"
+msgstr "TRASEE"
+
+#: contents/ui/components/Labels.qml
+msgid "%1 origin"
+msgid_plural "%1 origins"
+msgstr[0] "%1 origine"
+msgstr[1] "%1 origini"
+msgstr[2] "%1 de origini"
+
+#: contents/ui/components/Labels.qml
+msgid "%1 trail"
+msgid_plural "%1 trails"
+msgstr[0] "%1 traseu"
+msgstr[1] "%1 trasee"
+msgstr[2] "%1 de trasee"
+
+#: contents/ui/components/Labels.qml
+msgid "Click an origin to filter all findings."
+msgstr "Click pe o origine pentru a filtra toate constatările."
+
+#: contents/ui/components/Labels.qml
+msgid "Fix"
+msgstr "Remediere"
+
+#: contents/ui/components/Labels.qml
+msgid "Tracker"
+msgstr "Tracker"
+
+#: contents/ui/components/Labels.qml
+msgid "Channel"
+msgstr "Canal"
+
+#: contents/ui/components/Labels.qml
+msgid "Tracker package: %1"
+msgstr "Pachet tracker: %1"
+
+#: contents/ui/components/Labels.qml
+msgid "Your channel: %1"
+msgstr "Canalul dvs.: %1"
+
+#: contents/ui/components/Labels.qml
+msgid "Nixpkgs branches"
+msgstr "Ramuri Nixpkgs"
+
+#: contents/ui/components/Labels.qml
+msgid "%1 branch checked"
+msgid_plural "%1 branches checked"
+msgstr[0] "%1 ramură verificată"
+msgstr[1] "%1 ramuri verificate"
+msgstr[2] "%1 de ramuri verificate"
+
+#: contents/ui/components/Labels.qml
+msgid "your channel"
+msgstr "canalul tău"
+
+#: contents/ui/components/Labels.qml
+msgid "Affected in all checked branches"
+msgstr "Afectat în toate ramurile verificate"
+
+#: contents/ui/components/Labels.qml
+msgid "Fixed in at least one checked branch"
+msgstr "Remediat în cel puțin o ramură verificată"
+
+#: contents/ui/components/Labels.qml
+msgid "Some branches have no verdict"
+msgstr "Unele ramuri nu au verdict"
+
+#: contents/ui/components/Labels.qml
+msgid "Open tracker"
+msgstr "Deschide tracker"
+
+#: contents/ui/components/Labels.qml
+msgid "Open fix"
+msgstr "Deschide remedierea"
+
+#: contents/ui/components/Labels.qml
 msgid "Introduced by: %1"
 msgstr "Introdus de: %1"
 
@@ -299,6 +396,14 @@ msgstr "Nicio remediere fuzionată încă."
 #: contents/ui/components/Labels.qml
 msgid "Update to a branch marked ✓ to get the fix."
 msgstr "Actualizați la o ramură marcată cu ✓ pentru a obține remedierea."
+
+#: contents/ui/components/Labels.qml
+msgid "This package attribute is still affected in every checked branch."
+msgstr "Acest atribut de pachet este încă afectat în toate ramurile verificate."
+
+#: contents/ui/components/Labels.qml
+msgid "No checked branch has a fix yet."
+msgstr "Nicio ramură verificată nu are încă un fix."
 
 #: contents/ui/components/Labels.qml
 msgid "Pending: the fix is merged, but no channel carries it yet."
@@ -389,10 +494,6 @@ msgid "Installed version: %1"
 msgstr "Versiunea instalată: %1"
 
 #: contents/ui/components/Labels.qml
-msgid "Your channel: %1"
-msgstr "Canalul dvs.: %1"
-
-#: contents/ui/components/Labels.qml
 msgid "just now"
 msgstr "chiar acum"
 
@@ -474,6 +575,42 @@ msgid "Checking security tracker: %1/%2 CVEs"
 msgstr "Se verifică trackerul de securitate: %1/%2 CVE-uri"
 
 #: contents/ui/components/Labels.qml
+msgid "%1 s"
+msgstr "%1 s"
+
+#: contents/ui/components/Labels.qml
+msgid "%1 min"
+msgstr "%1 min"
+
+#: contents/ui/components/Labels.qml
+msgid "%1 h"
+msgstr "%1 h"
+
+#: contents/ui/components/Labels.qml
+msgid "%1%"
+msgstr "%1%"
+
+#: contents/ui/components/Labels.qml
+msgid "Elapsed %1"
+msgstr "Timp scurs: %1"
+
+#: contents/ui/components/Labels.qml
+msgid "~%1 left"
+msgstr "mai sunt ~%1"
+
+#: contents/ui/components/Labels.qml
+msgid "Fetching CVE records: %1/%2"
+msgstr "Se descarcă înregistrările CVE: %1/%2"
+
+#: contents/ui/components/Labels.qml
+msgid "Step %1/%2"
+msgstr "Pasul %1/%2"
+
+#: contents/ui/components/Labels.qml
+msgid "The scanner reports no percentage; the report appears when the scan finishes."
+msgstr "Scannerul nu raportează un procent; raportul apare când scanarea se termină."
+
+#: contents/ui/components/Labels.qml
 msgid "%1 finding untracked"
 msgid_plural "%1 findings untracked"
 msgstr[0] "%1 constatare neînregistrată în tracker"
@@ -530,20 +667,12 @@ msgid "Scores and versions come from the scanned system; NixOS may already carry
 msgstr "Scorurile și versiunile provin de pe sistemul scanat; NixOS poate avea deja o remediere retroportată."
 
 #: contents/ui/components/Labels.qml
-msgid "The second line shows the dependency chain that introduced the finding. Click it to filter to that origin, or use the “Group by” menu to group the list by priority, package or origin. Right-click a row for tracker, fix and copy actions. Origin data is written by the scan service."
-msgstr "A doua linie arată lanțul de dependențe care a introdus constatarea. Faceți clic pe ea pentru a filtra după acea origine sau folosiți meniul „Grupează după” pentru a grupa lista după prioritate, pachet sau origine. Faceți clic dreapta pe un rând pentru acțiuni legate de tracker, remediere și copiere. Datele despre origini sunt scrise de serviciul de scanare."
+msgid "The second line shows the dependency chain that introduced the finding. Click it to filter to that origin, or use the “Group by” menu to group the list by priority, package, CVE or origin. Right-click a row for tracker, fix and copy actions. Origin data is written by the scan service."
+msgstr "A doua linie arată lanțul de dependențe care a introdus constatarea. Click pe el pentru a filtra după acea origine sau folosește meniul „Grupează” pentru a grupa lista după prioritate, pachet, CVE sau origine. Click dreapta pe un rând pentru acțiuni de tracker, remediere și copiere. Datele de origine sunt scrise de serviciul de scanare."
 
 #: contents/ui/components/Labels.qml
 msgid "The CSV report and scan log are available from the widget's context menu."
 msgstr "Raportul CSV și jurnalul scanării sunt disponibile în meniul contextual al widgetului."
-
-#: contents/ui/components/Labels.qml
-msgid "Scanning for vulnerabilities…"
-msgstr "Se scanează după vulnerabilități…"
-
-#: contents/ui/components/Labels.qml
-msgid "Triaging findings against the CVE records…"
-msgstr "Se triază constatările folosind înregistrările CVE…"
 
 #: contents/ui/components/Labels.qml
 msgctxt "number of vulnerabilities"
@@ -624,16 +753,27 @@ msgid "Sort by %1"
 msgstr "Sortează după %1"
 
 #: contents/ui/components/Labels.qml
+msgid "%1 hidden finding"
+msgid_plural "%1 hidden findings"
+msgstr[0] "%1 ascuns"
+msgstr[1] "%1 ascunse"
+msgstr[2] "%1 de ascunse"
+
+#: contents/ui/components/Labels.qml
 msgid "%1 of %2"
 msgstr "%1 din %2"
 
 #: contents/ui/components/Labels.qml
-msgid "%1 of %2 (+ %3 false positive)"
-msgstr "%1 din %2 (+ %3 pozitiv fals)"
+msgid "Triage"
+msgstr "Triaj"
 
 #: contents/ui/components/Labels.qml
-msgid "%1 of %2 (+ %3 false positives)"
-msgstr "%1 din %2 (+ %3 pozitive false)"
+msgid "False positive"
+msgstr "Fals pozitiv"
+
+#: contents/ui/components/Labels.qml
+msgid "Confirmed"
+msgstr "Confirmat"
 
 #: contents/ui/components/Labels.qml
 msgid "Only the product name matches: %1 → %2"
@@ -656,6 +796,10 @@ msgid "The CVE's version scheme does not compare with the installed version."
 msgstr "Schema de versiuni a CVE nu se compară cu versiunea instalată."
 
 #: contents/ui/components/Labels.qml
+msgid "The Nixpkgs tracker says the master branch is affected, but the installed version is outside the CVE range."
+msgstr "Trackerul Nixpkgs spune că ramura master este afectată, dar versiunea instalată este în afara intervalului CVE."
+
+#: contents/ui/components/Labels.qml
 msgid "The CVE is scoped to a distribution or platform, not to this package."
 msgstr "CVE-ul este limitat la o distribuție sau platformă, nu la acest pachet."
 
@@ -668,12 +812,139 @@ msgid "Right-click the row and choose “Ignore this finding” if it is a false
 msgstr "Faceți clic dreapta pe rând și alegeți „Ignoră această constatare” dacă este un pozitiv fals."
 
 #: contents/ui/components/Labels.qml
+msgid "The tracker lists this CVE only for a different package variant; it does not apply to the installed package."
+msgstr "Tracker-ul listează acest CVE doar pentru o altă variantă a pachetului; nu se aplică pachetului instalat."
+
+#: contents/ui/components/Labels.qml
+msgid "The tracker has no matching package entry, so applicability is unknown."
+msgstr "Tracker-ul nu are o intrare de pachet potrivită, deci aplicabilitatea este necunoscută."
+
+#: contents/ui/components/Labels.qml
+msgid "The installed version is outside the CVE's affected range."
+msgstr "Versiunea instalată nu este în intervalul afectat din CVE."
+
+#: contents/ui/components/Labels.qml
+msgid "The language binding links an unaffected version of the C library."
+msgstr "Binding-ul limbajului este legat de o versiune neafectată a bibliotecii C."
+
+#: contents/ui/components/Labels.qml
+msgid "The language binding links an affected version of the C library."
+msgstr "Binding-ul limbajului este legat de o versiune afectată a bibliotecii C."
+
+#: contents/ui/components/Labels.qml
+msgid "Could not determine which version of the C library the binding uses."
+msgstr "Nu s-a putut determina ce versiune a bibliotecii C folosește binding-ul."
+
+#: contents/ui/components/Labels.qml
+msgid "The linked C library version does not compare with the CVE's affected range."
+msgstr "Versiunea bibliotecii C legate nu se poate compara cu intervalul afectat din CVE."
+
+#: contents/ui/components/Labels.qml
+msgid "The CVE targets %1's %2 module, not this package."
+msgstr "CVE-ul vizează modulul %2 al %1, nu acest pachet."
+
+#: contents/ui/components/Labels.qml
+msgid "The CVE targets a content management system module, not this package."
+msgstr "CVE-ul vizează un modul de sistem de management al conținutului, nu acest pachet."
+
+#: contents/ui/components/Labels.qml
+msgid "The CVE does not describe this package."
+msgstr "CVE-ul nu descrie acest pachet."
+
+#: contents/ui/components/Labels.qml
+msgid "The Nixpkgs tracker rejected this match."
+msgstr "Trackerul Nixpkgs a respins această potrivire."
+
+#: contents/ui/components/Labels.qml
+msgid "The Nixpkgs tracker says this version is unaffected."
+msgstr "Trackerul Nixpkgs indică faptul că această versiune nu este afectată."
+
+#: contents/ui/components/Labels.qml
+msgid "The Nixpkgs tracker reports the installed version as fixed."
+msgstr "Trackerul Nixpkgs raportează versiunea instalată ca remediată."
+
+#: contents/ui/components/Labels.qml
+msgid "You ignored this finding."
+msgstr "Ați ignorat această constatare."
+
+#: contents/ui/components/Labels.qml
+msgid "The installed version is inside the CVE's affected range."
+msgstr "Versiunea instalată este în intervalul afectat din CVE."
+
+#: contents/ui/components/Labels.qml
+msgid "The Nixpkgs tracker confirmed this match."
+msgstr "Trackerul Nixpkgs a confirmat această potrivire."
+
+#: contents/ui/components/Labels.qml
+msgid "An OSV advisory confirms this match."
+msgstr "Un aviz OSV confirmă această potrivire."
+
+#: contents/ui/components/Labels.qml
+msgid "The triage pass classified this finding as a false positive."
+msgstr "Trecerea de triaj a clasificat această constatare ca fals pozitiv."
+
+#: contents/ui/components/Labels.qml
+msgid "The triage pass confirmed that this CVE describes the installed package."
+msgstr "Trecerea de triaj a confirmat că acest CVE descrie pachetul instalat."
+
+#: contents/ui/components/Labels.qml
+msgid "Shown because triage verdicts are off; enable them to hide this finding."
+msgstr "Afișat pentru că verdictele de triaj sunt oprite; activați-le pentru a ascunde această constatare."
+
+#: contents/ui/components/Labels.qml
 msgid "Ignore this finding (false positive)"
 msgstr "Ignoră această constatare (pozitiv fals)"
 
+#: contents/ui/components/Labels.qml contents/ui/configIgnored.qml
+msgid "Restore this finding"
+msgstr "Restaurează această constatare"
+
 #: contents/ui/components/Labels.qml
-msgid "The parenthesised findings are hidden by the triage pass or ignored by you. Ignored findings can be restored in the settings."
-msgstr "Constatările din paranteze sunt ascunse de trecerea de triaj sau ignorate de dvs. Cele ignorate pot fi restaurate din setări."
+msgid "Show all findings"
+msgstr "Afișează toate constatările"
+
+#: contents/ui/components/Labels.qml
+msgid "The parenthesised findings are hidden by the triage or OSV settings or ignored by you. Ignored findings can be restored in the settings."
+msgstr "Constatările din paranteze sunt ascunse de setările de triaj sau OSV ori ignorate de dvs. Cele ignorate pot fi restaurate din setări."
+
+#: contents/ui/components/Labels.qml
+msgid "%1 unverified finding"
+msgid_plural "%1 unverified findings"
+msgstr[0] "%1 constatare neverificată"
+msgstr[1] "%1 constatări neverificate"
+msgstr[2] "%1 de constatări neverificate"
+
+#: contents/ui/components/Labels.qml
+msgid "%1 false positive"
+msgid_plural "%1 false positives"
+msgstr[0] "%1 fals pozitiv"
+msgstr[1] "%1 false pozitive"
+msgstr[2] "%1 de false pozitive"
+
+#: contents/ui/components/Labels.qml
+msgid "%1 ignored finding"
+msgid_plural "%1 ignored findings"
+msgstr[0] "%1 constatare ignorată"
+msgstr[1] "%1 constatări ignorate"
+msgstr[2] "%1 de constatări ignorate"
+
+#: contents/ui/components/Labels.qml
+msgid "%1 OSV advisory"
+msgid_plural "%1 OSV advisories"
+msgstr[0] "%1 aviz OSV"
+msgstr[1] "%1 avize OSV"
+msgstr[2] "%1 de avize OSV"
+
+#: contents/ui/components/Labels.qml
+msgid "%1 other hidden finding"
+msgid_plural "%1 other hidden findings"
+msgstr[0] "%1 altă constatare ascunsă"
+msgstr[1] "%1 alte constatări ascunse"
+msgstr[2] "%1 de alte constatări ascunse"
+
+#: contents/ui/components/Labels.qml
+msgid "Hidden: %1. Click to show them."
+msgstr "Ascunse: %1. Click pentru a le afișa."
 
 #: contents/ui/components/Labels.qml
 msgid "No vulnerabilities match your search or filters."
@@ -692,8 +963,12 @@ msgid "Package"
 msgstr "Pachet"
 
 #: contents/ui/components/Labels.qml
-msgid "Fix"
-msgstr "Remediere"
+msgid "Nixpkgs"
+msgstr "Nixpkgs"
+
+#: contents/ui/components/Labels.qml
+msgid "Origin"
+msgstr "Origine"
 
 #: contents/ui/components/Labels.qml
 msgid "Unknown origin"
@@ -702,10 +977,6 @@ msgstr "Origine necunoscută"
 #: contents/ui/components/Labels.qml
 msgid "Priority"
 msgstr "Prioritate"
-
-#: contents/ui/components/Labels.qml
-msgid "Origin"
-msgstr "Origine"
 
 #: contents/ui/components/Labels.qml
 msgid "Group"
@@ -719,7 +990,11 @@ msgstr "Constatări"
 msgid "Unknown package"
 msgstr "Pachet necunoscut"
 
-#: contents/ui/components/Labels.qml contents/ui/configGeneral.qml
+#: contents/ui/components/Labels.qml
+msgid "Unknown CVE"
+msgstr "CVE necunoscut"
+
+#: contents/ui/components/Labels.qml contents/ui/configIgnored.qml
 msgid "%1 finding"
 msgid_plural "%1 findings"
 msgstr[0] "%1 constatare"
@@ -739,6 +1014,22 @@ msgid "CRITICAL EXPOSURE"
 msgstr "EXPUNERE CRITICĂ"
 
 #: contents/ui/components/Labels.qml
+msgid "HIGH EXPOSURE"
+msgstr "EXPUNERE RIDICATĂ"
+
+#: contents/ui/components/Labels.qml
+msgid "MEDIUM EXPOSURE"
+msgstr "EXPUNERE MEDIE"
+
+#: contents/ui/components/Labels.qml
+msgid "LOW EXPOSURE"
+msgstr "EXPUNERE SCĂZUTĂ"
+
+#: contents/ui/components/Labels.qml
+msgid "UNKNOWN EXPOSURE"
+msgstr "EXPUNERE NECUNOSCUTĂ"
+
+#: contents/ui/components/Labels.qml
 msgid "potential vulnerabilities"
 msgstr "vulnerabilități potențiale"
 
@@ -750,11 +1041,11 @@ msgstr[1] "%1 pachete"
 msgstr[2] "%1 de pachete"
 
 #: contents/ui/components/Labels.qml
-msgid "%1 CVE"
-msgid_plural "%1 CVEs"
-msgstr[0] "%1 CVE"
-msgstr[1] "%1 CVE-uri"
-msgstr[2] "%1 de CVE-uri"
+msgid "%1 unique CVE"
+msgid_plural "%1 unique CVEs"
+msgstr[0] "%1 CVE unic"
+msgstr[1] "%1 CVE-uri unice"
+msgstr[2] "%1 de CVE-uri unice"
 
 #: contents/ui/components/Labels.qml
 msgid "SEVERITY"
@@ -769,12 +1060,16 @@ msgid "Scanning…"
 msgstr "Se scanează…"
 
 #: contents/ui/components/Labels.qml
+msgid "Scan now"
+msgstr "Scanează acum"
+
+#: contents/ui/components/Labels.qml
 msgid "Triaging…"
 msgstr "Se triază…"
 
 #: contents/ui/components/Labels.qml
-msgid "Scan now"
-msgstr "Scanează acum"
+msgid "Checking tracker…"
+msgstr "Se verifică trackerul…"
 
 #: contents/ui/components/Labels.qml
 msgid "Open the applet settings"
@@ -793,24 +1088,8 @@ msgid "Filter findings"
 msgstr "Filtrează constatările"
 
 #: contents/ui/components/Labels.qml
-msgid "CVE, package or origin"
-msgstr "CVE, pachet sau origine"
-
-#: contents/ui/components/Labels.qml
 msgid "CVE, package, origin or excluded term"
 msgstr "CVE, pachet, origine sau termen exclus"
-
-#: contents/ui/components/Labels.qml
-msgid "Exclude (e.g. ffmpeg)"
-msgstr "Exclude (de ex. ffmpeg)"
-
-#: contents/ui/components/Labels.qml
-msgid "Not: %1"
-msgstr "Fără: %1"
-
-#: contents/ui/components/Labels.qml
-msgid "Remove the exclusion filter"
-msgstr "Elimină filtrul de excludere"
 
 #: contents/ui/components/Labels.qml
 msgid "Severity and fix state"
@@ -819,6 +1098,10 @@ msgstr "Severitate și stare de remediere"
 #: contents/ui/components/Labels.qml
 msgid "CVE ID"
 msgstr "ID CVE"
+
+#: contents/ui/components/Labels.qml
+msgid "Exclude (e.g. ffmpeg)"
+msgstr "Exclude (de ex. ffmpeg)"
 
 #: contents/ui/components/Labels.qml
 msgid "Severity"
@@ -835,6 +1118,10 @@ msgstr "Aplică"
 #: contents/ui/components/Labels.qml
 msgid "Search: %1"
 msgstr "Căutare: %1"
+
+#: contents/ui/components/Labels.qml
+msgid "Not: %1"
+msgstr "Fără: %1"
 
 #: contents/ui/components/Labels.qml
 msgid "CVE: %1"
@@ -859,6 +1146,10 @@ msgstr "Remediere: %1"
 #: contents/ui/components/Labels.qml
 msgid "Clear the search"
 msgstr "Șterge căutarea"
+
+#: contents/ui/components/Labels.qml
+msgid "Remove the exclusion filter"
+msgstr "Elimină filtrul de excludere"
 
 #: contents/ui/components/Labels.qml
 msgid "Remove the CVE filter"
@@ -925,20 +1216,20 @@ msgid "Grouped by package"
 msgstr "Grupat după pachet"
 
 #: contents/ui/components/Labels.qml
+msgid "Grouped by CVE"
+msgstr "Grupat după CVE"
+
+#: contents/ui/components/Labels.qml
 msgid "Grouped by origin"
 msgstr "Grupat după origine"
 
 #: contents/ui/components/Labels.qml
-msgid "Group findings by priority, package or origin"
-msgstr "Grupează constatările după prioritate, pachet sau origine"
+msgid "Group findings by priority, package, CVE or origin"
+msgstr "Grupează constatările după prioritate, pachet, CVE sau origine"
 
 #: contents/ui/components/Labels.qml
 msgid "No grouping"
 msgstr "Fără grupare"
-
-#: contents/ui/components/Labels.qml
-msgid "Show all findings"
-msgstr "Afișează toate constatările"
 
 #: contents/ui/components/Labels.qml
 msgid "Hide all findings"
@@ -985,12 +1276,12 @@ msgid "Open %1 in the vulnerability database"
 msgstr "Deschide %1 în baza de date de vulnerabilități"
 
 #: contents/ui/components/Labels.qml
-msgid "The last scan did not finish. Scan again to complete it."
-msgstr "Ultima scanare nu s-a încheiat. Scanați din nou pentru a o finaliza."
-
-#: contents/ui/components/Labels.qml
 msgid "The triage pass failed; showing the last verdicts."
 msgstr "Trecerea de triaj a eșuat; se afișează ultimele verdicturi."
+
+#: contents/ui/components/Labels.qml
+msgid "The triage pass could not read any CVE record; unverified findings are shown."
+msgstr "Trecerea de triaj nu a putut citi nicio înregistrare CVE; constatările neverificate sunt afișate."
 
 #: contents/ui/components/Labels.qml
 msgid "unknown CVE"
@@ -1007,6 +1298,14 @@ msgstr "%1 în %2, severitate %3"
 #: contents/ui/components/Labels.qml contents/ui/main.qml
 msgid "Sentinel"
 msgstr "Sentinel"
+
+#: contents/ui/components/Labels.qml
+msgid "Scanning for vulnerabilities…"
+msgstr "Se scanează după vulnerabilități…"
+
+#: contents/ui/components/Labels.qml
+msgid "Triaging findings against the CVE records…"
+msgstr "Se triază constatările folosind înregistrările CVE…"
 
 #: contents/ui/configGeneral.qml
 msgid "Panel badge:"
@@ -1033,48 +1332,26 @@ msgid "Hide findings classified as false positives"
 msgstr "Ascunde constatările clasificate drept pozitive false"
 
 #: contents/ui/configGeneral.qml
-msgid "Findings whose CVE does not describe the installed package are hidden. The verdicts come from the triage pass (tools/triage.mjs) or from the scan service. Findings it could not verify stay visible."
-msgstr "Constatările al căror CVE nu descrie pachetul instalat sunt ascunse. Verdictele provin din trecerea de triaj (tools/triage.mjs) sau din serviciul de scanare. Constatările pe care nu le-a putut verifica rămân vizibile."
-
-#: contents/config/config.qml
-msgid "Ignored findings"
-msgstr "Constatări ignorate"
-
-#: contents/ui/configIgnored.qml
-msgid "No ignored findings."
-msgstr "Nu există constatări ignorate."
+msgid "Unverified findings:"
+msgstr "Constatări de verificat:"
 
 #: contents/ui/configGeneral.qml
-msgid "Ignored findings:"
-msgstr "Constatări ignorate:"
+msgid "Hide findings the triage pass could not confirm"
+msgstr "Ascunde constatările pe care trecerea de triaj nu le-a putut confirma"
 
 #: contents/ui/configGeneral.qml
-msgid "None"
-msgstr "Niciuna"
+msgid "OSV advisories:"
+msgstr "Alerte OSV:"
 
 #: contents/ui/configGeneral.qml
-msgid "Restore all"
-msgstr "Restaurează tot"
-
-#: contents/ui/configGeneral.qml
-msgid "Use “Ignore this finding” in a row's context menu to hide a finding the scanners matched to the wrong package. Ignored findings stay hidden until you restore them here."
-msgstr "Folosiți „Ignoră această constatare” din meniul contextual al unui rând pentru a ascunde o constatare pe care scanerele au asociat-o pachetului greșit. Constatările ignorate rămân ascunse până când le restaurați aici."
-
-#: contents/ui/configGeneral.qml
-msgid "Restore this finding"
-msgstr "Restaurează această constatare"
-
-#: contents/ui/configGeneral.qml
-msgid "all versions"
-msgstr "toate versiunile"
-
-#: contents/ui/configGeneral.qml
-msgid "Use “Ignore this finding” in a row's context menu or the crossed-eye action to hide a finding the scanners matched to the wrong package. A version-scoped ignore only hides that exact version; it reappears after a package bump so it can be reviewed again."
-msgstr "Folosiți „Ignore this finding” din meniul contextual sau acțiunea cu ochiul tăiat pentru a ascunde o constatare pe care scanerele au asociat-o greșit pachetului. O ignorare pe versiune ascunde doar versiunea exactă; constatarea reapare după o actualizare a pachetului, pentru a fi reverificată."
+msgid "Hide all OSV findings"
+msgstr "Ascunde toate constatările OSV"
 
 #: contents/ui/configGeneral.qml
 msgid "Findings whose CVE does not describe the installed package are hidden by “Triage verdicts”; findings the triage pass could not confirm are hidden by “Unverified findings”; OSV advisories are hidden by “OSV advisories”. The verdicts come from the triage pass (tools/triage.mjs) or from the scan service. The Triage column remains visible so a restored finding keeps its verdict."
-msgstr "Constatările al căror CVE nu descrie pachetul instalat sunt ascunse de „Triage verdicts”; constatările pe care triajul nu le-a putut confirma sunt ascunse de „Unverified findings”; avizele OSV sunt ascunse de „OSV advisories”. Verdicturile provin din trecerea de triaj (tools/triage.mjs) sau din serviciul de scanare. Coloana Triage rămâne vizibilă, astfel încât o constatare restaurată să își păstreze verdictul."
+msgstr ""
+"Constatările al căror CVE nu descrie pachetul instalat sunt ascunse de „Triage verdicts”; constatările pe care triajul nu le-a putut confirma sunt ascunse de „Unverified findings”; avizele OSV sunt ascunse de „OSV advisories”. Verdicturile provin din trecerea de triaj (tools/triage.mjs) sau din serviciul de scanare. Coloana Triage rămâne vizibilă, astfel încât o constatare restaurată să își "
+"păstreze verdictul."
 
 #: contents/ui/configGeneral.qml
 msgid "Tracker API token:"
@@ -1096,6 +1373,30 @@ msgstr "Deschide pagina de setări pentru token"
 msgid "The token is stored in this applet's configuration (only readable by you) and is used by the root scan service on its next run. It is optional: without it, every CVE still links to the Nixpkgs security tracker. Leave this empty to use a token installed at /var/lib/sentinel/tracker-token, if any."
 msgstr "Tokenul este stocat în configurația acestui widget (citebil doar de dvs.) și este folosit de serviciul de scanare root la următoarea rulare. Este opțional: fără el, fiecare CVE trimite în continuare către trackerul de securitate Nixpkgs. Lăsați acest câmp gol pentru a folosi un token instalat la /var/lib/sentinel/tracker-token, dacă există."
 
+#: contents/ui/configIgnored.qml
+msgid "all versions"
+msgstr "toate versiunile"
+
+#: contents/ui/configIgnored.qml
+msgid "Use “Ignore this finding” in a row's context menu or the crossed-eye action to hide a finding the scanners matched to the wrong package. A version-scoped ignore only hides that exact version; it reappears after a package bump so it can be reviewed again."
+msgstr "Folosiți „Ignore this finding” din meniul contextual sau acțiunea cu ochiul tăiat pentru a ascunde o constatare pe care scanerele au asociat-o greșit pachetului. O ignorare pe versiune ascunde doar versiunea exactă; constatarea reapare după o actualizare a pachetului, pentru a fi reverificată."
+
+#: contents/ui/configIgnored.qml
+msgid "Ignored findings:"
+msgstr "Constatări ignorate:"
+
+#: contents/ui/configIgnored.qml
+msgid "None"
+msgstr "Niciuna"
+
+#: contents/ui/configIgnored.qml
+msgid "Restore all"
+msgstr "Restaurează tot"
+
+#: contents/ui/configIgnored.qml
+msgid "No ignored findings."
+msgstr "Nu există constatări ignorate."
+
 #: contents/ui/main.qml
 msgid "Scan for Vulnerabilities Now"
 msgstr "Scanează acum după vulnerabilități"
@@ -1112,323 +1413,52 @@ msgstr "Deschide jurnalul scanării"
 msgid "Open Nixpkgs Security Tracker"
 msgstr "Deschide trackerul de securitate Nixpkgs"
 
-#: contents/ui/components/Labels.qml
-msgid "Built from %1"
-msgstr "Construit din %1"
+#~ msgid "The second line shows the dependency chain that introduced the finding. Click it to filter to that origin, or use the “Group by” menu to group the list by priority, package or origin. Right-click a row for tracker, fix and copy actions. Origin data is written by the scan service."
+#~ msgstr "A doua linie arată lanțul de dependențe care a introdus constatarea. Faceți clic pe ea pentru a filtra după acea origine sau folosiți meniul „Grupează după” pentru a grupa lista după prioritate, pachet sau origine. Faceți clic dreapta pe un rând pentru acțiuni legate de tracker, remediere și copiere. Datele despre origini sunt scrise de serviciul de scanare."
 
-#: contents/ui/components/Labels.qml
-msgid "Revision: %1"
-msgstr "Revizie: %1"
+#~ msgid "%1 of %2 (+ %3 false positive)"
+#~ msgstr "%1 din %2 (+ %3 pozitiv fals)"
 
-#: contents/ui/components/Labels.qml
-msgid "Triage"
-msgstr "Triaj"
+#~ msgid "%1 of %2 (+ %3 false positives)"
+#~ msgstr "%1 din %2 (+ %3 pozitive false)"
 
-#: contents/ui/components/Labels.qml
-msgid "False positive"
-msgstr "Fals pozitiv"
+#~ msgid "The parenthesised findings are hidden by the triage pass or ignored by you. Ignored findings can be restored in the settings."
+#~ msgstr "Constatările din paranteze sunt ascunse de trecerea de triaj sau ignorate de dvs. Cele ignorate pot fi restaurate din setări."
 
-#: contents/ui/components/Labels.qml
-msgid "Confirmed"
-msgstr "Confirmat"
+#~ msgid "%1 CVE"
+#~ msgid_plural "%1 CVEs"
+#~ msgstr[0] "%1 CVE"
+#~ msgstr[1] "%1 CVE-uri"
+#~ msgstr[2] "%1 de CVE-uri"
 
-#: contents/ui/components/Labels.qml
-msgid "The tracker lists this CVE only for a different package variant; it does not apply to the installed package."
-msgstr "Tracker-ul listează acest CVE doar pentru o altă variantă a pachetului; nu se aplică pachetului instalat."
+#~ msgid "CVE, package or origin"
+#~ msgstr "CVE, pachet sau origine"
 
-#: contents/ui/components/Labels.qml
-msgid "The tracker has no matching package entry, so applicability is unknown."
-msgstr "Tracker-ul nu are o intrare de pachet potrivită, deci aplicabilitatea este necunoscută."
+#~ msgid "Group findings by priority, package or origin"
+#~ msgstr "Grupează constatările după prioritate, pachet sau origine"
 
-#: contents/ui/components/Labels.qml
-msgid "The installed version is outside the CVE's affected range."
-msgstr "Versiunea instalată nu este în intervalul afectat din CVE."
+#~ msgid "The last scan did not finish. Scan again to complete it."
+#~ msgstr "Ultima scanare nu s-a încheiat. Scanați din nou pentru a o finaliza."
 
-#: contents/ui/components/Labels.qml
-msgid "The CVE does not describe this package."
-msgstr "CVE-ul nu descrie acest pachet."
+#~ msgid "Findings whose CVE does not describe the installed package are hidden. The verdicts come from the triage pass (tools/triage.mjs) or from the scan service. Findings it could not verify stay visible."
+#~ msgstr "Constatările al căror CVE nu descrie pachetul instalat sunt ascunse. Verdictele provin din trecerea de triaj (tools/triage.mjs) sau din serviciul de scanare. Constatările pe care nu le-a putut verifica rămân vizibile."
 
-#: contents/ui/components/Labels.qml
-msgid "The Nixpkgs tracker rejected this match."
-msgstr "Trackerul Nixpkgs a respins această potrivire."
+#~ msgid "Use “Ignore this finding” in a row's context menu to hide a finding the scanners matched to the wrong package. Ignored findings stay hidden until you restore them here."
+#~ msgstr "Folosiți „Ignoră această constatare” din meniul contextual al unui rând pentru a ascunde o constatare pe care scanerele au asociat-o pachetului greșit. Constatările ignorate rămân ascunse până când le restaurați aici."
 
-#: contents/ui/components/Labels.qml
-msgid "The Nixpkgs tracker says this version is unaffected."
-msgstr "Trackerul Nixpkgs indică faptul că această versiune nu este afectată."
+#~ msgid "Findings whose CVE does not describe the installed package are hidden by “Triage verdicts”; findings the triage pass could not confirm are hidden by “Unverified findings”. The verdicts come from the triage pass (tools/triage.mjs) or from the scan service. When both options are on, the Triaj column is hidden too."
+#~ msgstr "Constatările al căror CVE nu descrie pachetul instalat sunt ascunse de „Verdicte de triaj”; constatările pe care trecerea de triaj nu le-a putut confirma sunt ascunse de „Constatări de verificat”. Verdictele provin din trecerea de triaj (tools/triage.mjs) sau din serviciul de scanare. Când ambele opțiuni sunt activate, se ascunde și coloana Triaj."
 
-#: contents/ui/components/Labels.qml
-msgid "You ignored this finding."
-msgstr "Ați ignorat această constatare."
+#~ msgid "The parenthesised findings are hidden by the triage settings or ignored by you. Ignored findings can be restored in the settings."
+#~ msgstr "Constatările din paranteze sunt ascunse de setările de triaj sau ignorate de dvs. Cele ignorate pot fi restaurate din setări."
 
-#: contents/ui/components/Labels.qml
-msgid "The installed version is inside the CVE's affected range."
-msgstr "Versiunea instalată este în intervalul afectat din CVE."
+#~ msgid "Findings whose CVE does not describe the installed package are hidden by “Triage verdicts”; findings the triage pass could not confirm are hidden by “Unverified findings”; OSV advisories are hidden by “OSV advisories”. The verdicts come from the triage pass (tools/triage.mjs) or from the scan service. When both triage options are on, the Triaj column is hidden too."
+#~ msgstr ""
+#~ "Constatările al căror CVE nu descrie pachetul instalat sunt ascunse de „Verdicte de triaj”; constatările pe care trecerea de triaj nu le-a putut confirma sunt ascunse de „Constatări de verificat”; alertele OSV sunt ascunse de „Alerte OSV”. Verdictele provin din trecerea de triaj (tools/triage.mjs) sau din serviciul de scanare. Când ambele opțiuni de triaj sunt activate, se ascunde și coloana "
+#~ "Triaj."
 
-#: contents/ui/components/Labels.qml
-msgid "The Nixpkgs tracker confirmed this match."
-msgstr "Trackerul Nixpkgs a confirmat această potrivire."
-
-#: contents/ui/components/Labels.qml
-msgid "An OSV advisory confirms this match."
-msgstr "Un aviz OSV confirmă această potrivire."
-
-#: contents/ui/components/Labels.qml
-msgid "The triage pass classified this finding as a false positive."
-msgstr "Trecerea de triaj a clasificat această constatare ca fals pozitiv."
-
-#: contents/ui/components/Labels.qml
-msgid "The triage pass confirmed that this CVE describes the installed package."
-msgstr "Trecerea de triaj a confirmat că acest CVE descrie pachetul instalat."
-
-#: contents/ui/components/Labels.qml
-msgid "Shown because triage verdicts are off; enable them to hide this finding."
-msgstr "Afișat pentru că verdictele de triaj sunt oprite; activați-le pentru a ascunde această constatare."
-
-#: contents/ui/components/Labels.qml
-msgid "Unverified findings:"
-msgstr "Constatări de verificat:"
-
-#: contents/ui/components/Labels.qml
-msgid "Hide findings the triage pass could not confirm"
-msgstr "Ascunde constatările pe care trecerea de triaj nu le-a putut confirma"
-
-#: contents/ui/components/Labels.qml
-msgid "Findings whose CVE does not describe the installed package are hidden by “Triage verdicts”; findings the triage pass could not confirm are hidden by “Unverified findings”. The verdicts come from the triage pass (tools/triage.mjs) or from the scan service. When both options are on, the Triaj column is hidden too."
-msgstr "Constatările al căror CVE nu descrie pachetul instalat sunt ascunse de „Verdicte de triaj”; constatările pe care trecerea de triaj nu le-a putut confirma sunt ascunse de „Constatări de verificat”. Verdictele provin din trecerea de triaj (tools/triage.mjs) sau din serviciul de scanare. Când ambele opțiuni sunt activate, se ascunde și coloana Triaj."
-
-#: contents/ui/components/Labels.qml
-msgid "The parenthesised findings are hidden by the triage settings or ignored by you. Ignored findings can be restored in the settings."
-msgstr "Constatările din paranteze sunt ascunse de setările de triaj sau ignorate de dvs. Cele ignorate pot fi restaurate din setări."
-
-#: contents/ui/components/Labels.qml
-msgid "%1 hidden finding"
-msgid_plural "%1 hidden findings"
-msgstr[0] "%1 ascuns"
-msgstr[1] "%1 ascunse"
-msgstr[2] "%1 de ascunse"
-
-#: contents/ui/components/Labels.qml
-msgid "The language binding links an unaffected version of the C library."
-msgstr "Binding-ul limbajului este legat de o versiune neafectată a bibliotecii C."
-
-#: contents/ui/components/Labels.qml
-msgid "The language binding links an affected version of the C library."
-msgstr "Binding-ul limbajului este legat de o versiune afectată a bibliotecii C."
-
-#: contents/ui/components/Labels.qml
-msgid "Could not determine which version of the C library the binding uses."
-msgstr "Nu s-a putut determina ce versiune a bibliotecii C folosește binding-ul."
-
-#: contents/ui/components/Labels.qml
-msgid "The linked C library version does not compare with the CVE's affected range."
-msgstr "Versiunea bibliotecii C legate nu se poate compara cu intervalul afectat din CVE."
-
-#: contents/ui/configGeneral.qml
-msgid "OSV advisories:"
-msgstr "Alerte OSV:"
-
-#: contents/ui/configGeneral.qml
-msgid "Hide all OSV findings"
-msgstr "Ascunde toate constatările OSV"
-
-#: contents/ui/configGeneral.qml
-msgid "Findings whose CVE does not describe the installed package are hidden by “Triage verdicts”; findings the triage pass could not confirm are hidden by “Unverified findings”; OSV advisories are hidden by “OSV advisories”. The verdicts come from the triage pass (tools/triage.mjs) or from the scan service. When both triage options are on, the Triaj column is hidden too."
-msgstr "Constatările al căror CVE nu descrie pachetul instalat sunt ascunse de „Verdicte de triaj”; constatările pe care trecerea de triaj nu le-a putut confirma sunt ascunse de „Constatări de verificat”; alertele OSV sunt ascunse de „Alerte OSV”. Verdictele provin din trecerea de triaj (tools/triage.mjs) sau din serviciul de scanare. Când ambele opțiuni de triaj sunt activate, se ascunde și coloana Triaj."
-
-#: contents/ui/components/Labels.qml
-msgid "The parenthesised findings are hidden by the triage or OSV settings or ignored by you. Ignored findings can be restored in the settings."
-msgstr "Constatările din paranteze sunt ascunse de setările de triaj sau OSV ori ignorate de dvs. Cele ignorate pot fi restaurate din setări."
-
-#: contents/ui/components/Labels.qml
-msgid "The CVE targets %1's %2 module, not this package."
-msgstr "CVE-ul vizează modulul %2 al %1, nu acest pachet."
-
-#: contents/ui/components/Labels.qml
-msgid "The CVE targets a content management system module, not this package."
-msgstr "CVE-ul vizează un modul de sistem de management al conținutului, nu acest pachet."
-
-#: contents/ui/components/Labels.qml
-msgid "The Nixpkgs tracker reports the installed version as fixed."
-msgstr "Trackerul Nixpkgs raportează versiunea instalată ca remediată."
-
-#: contents/ui/components/Labels.qml
-msgid "The Nixpkgs tracker says the master branch is affected, but the installed version is outside the CVE range."
-msgstr "Trackerul Nixpkgs spune că ramura master este afectată, dar versiunea instalată este în afara intervalului CVE."
-
-#: contents/ui/components/Labels.qml
-msgid "Tracker package: %1"
-msgstr "Pachet tracker: %1"
-
-#: contents/ui/components/Labels.qml
-msgid "This package attribute is still affected in every checked branch."
-msgstr "Acest atribut de pachet este încă afectat în toate ramurile verificate."
-
-#: contents/ui/components/Labels.qml
-msgid "No checked branch has a fix yet."
-msgstr "Nicio ramură verificată nu are încă un fix."
-
-#: contents/ui/components/Labels.qml
-msgid "HIGH EXPOSURE"
-msgstr "EXPUNERE RIDICATĂ"
-
-#: contents/ui/components/Labels.qml
-msgid "MEDIUM EXPOSURE"
-msgstr "EXPUNERE MEDIE"
-
-#: contents/ui/components/Labels.qml
-msgid "LOW EXPOSURE"
-msgstr "EXPUNERE SCĂZUTĂ"
-
-#: contents/ui/components/Labels.qml
-msgid "UNKNOWN EXPOSURE"
-msgstr "EXPUNERE NECUNOSCUTĂ"
-
-#: contents/ui/components/Labels.qml
-msgid "ORIGIN"
-msgstr "ORIGINE"
-
-#: contents/ui/components/Labels.qml
-msgid "Introduced by"
-msgstr "Introdus de"
-
-#: contents/ui/components/Labels.qml
-msgid "TRAILS"
-msgstr "TRASEE"
-
-#: contents/ui/components/Labels.qml
-msgid "Click the origin row to filter all findings."
-msgstr "Click pe rândul de origine pentru a filtra toate constatările."
-
-#: contents/ui/components/Labels.qml
-msgid "Click an origin to filter all findings."
-msgstr "Click pe o origine pentru a filtra toate constatările."
-
-#: contents/ui/components/Labels.qml
-msgid "Unknown CVE"
-msgstr "CVE necunoscut"
-
-#: contents/ui/components/Labels.qml
-msgid "Grouped by CVE"
-msgstr "Grupat după CVE"
-
-#: contents/ui/components/Labels.qml
-msgid "Group findings by priority, package, CVE or origin"
-msgstr "Grupează constatările după prioritate, pachet, CVE sau origine"
-
-#: contents/ui/components/Labels.qml
-msgid "The second line shows the dependency chain that introduced the finding. Click it to filter to that origin, or use the “Group by” menu to group the list by priority, package, CVE or origin. Right-click a row for tracker, fix and copy actions. Origin data is written by the scan service."
-msgstr "A doua linie arată lanțul de dependențe care a introdus constatarea. Click pe el pentru a filtra după acea origine sau folosește meniul „Grupează” pentru a grupa lista după prioritate, pachet, CVE sau origine. Click dreapta pe un rând pentru acțiuni de tracker, remediere și copiere. Datele de origine sunt scrise de serviciul de scanare."
-
-#: contents/ui/components/Labels.qml
-msgid "Nixpkgs"
-msgstr "Nixpkgs"
-
-#: contents/ui/components/Labels.qml
-msgid "Nixpkgs branches"
-msgstr "Ramuri Nixpkgs"
-
-#: contents/ui/components/Labels.qml
-msgid "%1 branch checked"
-msgid_plural "%1 branches checked"
-msgstr[0] "%1 ramură verificată"
-msgstr[1] "%1 ramuri verificate"
-msgstr[2] "%1 de ramuri verificate"
-
-#: contents/ui/components/Labels.qml
-msgid "your channel"
-msgstr "canalul tău"
-
-#: contents/ui/components/Labels.qml
-msgid "Affected in all checked branches"
-msgstr "Afectat în toate ramurile verificate"
-
-#: contents/ui/components/Labels.qml
-msgid "Fixed in at least one checked branch"
-msgstr "Remediat în cel puțin o ramură verificată"
-
-#: contents/ui/components/Labels.qml
-msgid "Some branches have no verdict"
-msgstr "Unele ramuri nu au verdict"
-
-#: contents/ui/components/Labels.qml
-msgid "Open tracker"
-msgstr "Deschide tracker"
-
-#: contents/ui/components/Labels.qml
-msgid "Open fix"
-msgstr "Deschide remedierea"
-
-#: contents/ui/components/Labels.qml
-msgid "Tracker"
-msgstr "Tracker"
-
-#: contents/ui/components/Labels.qml
-msgid "Channel"
-msgstr "Canal"
-
-#: contents/ui/components/Labels.qml
-msgid "%1 origin"
-msgid_plural "%1 origins"
-msgstr[0] "%1 origine"
-msgstr[1] "%1 origini"
-msgstr[2] "%1 de origini"
-
-#: contents/ui/components/Labels.qml
-msgid "%1 trail"
-msgid_plural "%1 trails"
-msgstr[0] "%1 traseu"
-msgstr[1] "%1 trasee"
-msgstr[2] "%1 de trasee"
-
-#: contents/ui/components/Labels.qml
-msgid "%1 unique CVE"
-msgid_plural "%1 unique CVEs"
-msgstr[0] "%1 CVE unic"
-msgstr[1] "%1 CVE-uri unice"
-msgstr[2] "%1 de CVE-uri unice"
-
-#: contents/ui/components/Labels.qml
-msgid "%1 unverified finding"
-msgid_plural "%1 unverified findings"
-msgstr[0] "%1 constatare neverificată"
-msgstr[1] "%1 constatări neverificate"
-msgstr[2] "%1 de constatări neverificate"
-
-#: contents/ui/components/Labels.qml
-msgid "%1 false positive"
-msgid_plural "%1 false positives"
-msgstr[0] "%1 fals pozitiv"
-msgstr[1] "%1 false pozitive"
-msgstr[2] "%1 de false pozitive"
-
-#: contents/ui/components/Labels.qml
-msgid "%1 ignored finding"
-msgid_plural "%1 ignored findings"
-msgstr[0] "%1 constatare ignorată"
-msgstr[1] "%1 constatări ignorate"
-msgstr[2] "%1 de constatări ignorate"
-
-#: contents/ui/components/Labels.qml
-msgid "%1 OSV advisory"
-msgid_plural "%1 OSV advisories"
-msgstr[0] "%1 aviz OSV"
-msgstr[1] "%1 avize OSV"
-msgstr[2] "%1 de avize OSV"
-
-#: contents/ui/components/Labels.qml
-msgid "%1 other hidden finding"
-msgid_plural "%1 other hidden findings"
-msgstr[0] "%1 altă constatare ascunsă"
-msgstr[1] "%1 alte constatări ascunse"
-msgstr[2] "%1 de alte constatări ascunse"
-
-#: contents/ui/components/Labels.qml
-msgid "Hidden: %1. Click to show them."
-msgstr "Ascunse: %1. Click pentru a le afișa."
-
-#: contents/ui/components/Labels.qml
-msgid "The triage pass could not read any CVE record; unverified findings are shown."
-msgstr "Trecerea de triaj nu a putut citi nicio înregistrare CVE; constatările neverificate sunt afișate."
+#~ msgid "Click the origin row to filter all findings."
+#~ msgstr "Click pe rândul de origine pentru a filtra toate constatările."
 
 #~ msgid "%1 false positive hidden"
 #~ msgid_plural "%1 false positives hidden"

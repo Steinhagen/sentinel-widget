@@ -180,8 +180,8 @@ const LIBRARY_BINDINGS = {
 /**
  * Known package-name collisions: two unrelated projects use the same name.
  * The entry describes the CVE's side, so a matching finding for Nixpkgs'
- * package is suppressed. `ecosystem` and `major` narrow it to the known
- * package when another project with the same name exists in a different
+ * package is suppressed. `ecosystem`/`ecosystems`, `excludeEcosystems` and
+ * `major` narrow it when another project with the same name exists in another
  * ecosystem or version line.
  */
 const PACKAGE_COLLISIONS = {
@@ -191,7 +191,24 @@ const PACKAGE_COLLISIONS = {
         companions: ["dash-core-components", "dash-html-components"],
         major: 0,
     },
+    filelock: {
+        vendor: "tox-dev",
+        product: "filelock",
+        excludeEcosystems: ["python"],
+    },
+    go: { vendor: "ecies", product: "go" },
+    regex: { ecosystem: "haskell", vendor: "rust-lang", product: "regex" },
+    snappy: {
+        vendor: "knplabs",
+        product: "snappy",
+        excludeEcosystems: ["php"],
+    },
     tar: { ecosystem: "haskell", vendor: "gnu", product: "tar" },
+    zlib: {
+        vendor: "ruby",
+        product: "zlib",
+        excludeEcosystems: ["ruby"],
+    },
 };
 
 /**
@@ -540,6 +557,10 @@ const ECOSYSTEM_ORIGINS = [
         pattern: /(^|-)python[0-9.]*(-|$)/,
     },
     {
+        ecosystem: "ruby",
+        pattern: /(^|-)ruby[0-9.]*(-|$)/,
+    },
+    {
         ecosystem: "node",
         pattern: /(^|-)node(js)?(-|$)/,
     },
@@ -568,6 +589,9 @@ function storeEcosystem(storePath) {
     }
     if (entries.includes("php") || entries.includes("drupal")) {
         return "php";
+    }
+    if (entries.includes("ruby")) {
+        return "ruby";
     }
     if (entries.includes("node_modules")) {
         return "node";
@@ -622,8 +646,20 @@ function packageCollision(finding, product, products, options) {
     if (!collision) {
         return false;
     }
-    if (collision.ecosystem
-            && ecosystemOf(finding, options) !== collision.ecosystem) {
+    const ecosystem = (collision.ecosystem !== undefined
+        || collision.ecosystems
+        || collision.excludeEcosystems)
+        ? ecosystemOf(finding, options) : "";
+    if (collision.ecosystem !== undefined
+            && ecosystem !== collision.ecosystem) {
+        return false;
+    }
+    if (Array.isArray(collision.ecosystems)
+            && !collision.ecosystems.includes(ecosystem)) {
+        return false;
+    }
+    if (Array.isArray(collision.excludeEcosystems)
+            && collision.excludeEcosystems.includes(ecosystem)) {
         return false;
     }
     if (collision.major !== undefined) {
@@ -633,12 +669,12 @@ function packageCollision(finding, product, products, options) {
         }
     }
     if (collision.vendor
-            && !tokens(product?.vendor || "").some((token) =>
-                tokenMatches(token, collision.vendor))) {
+            && !containsTokens(tokens(collision.vendor),
+                tokens(product?.vendor || ""))) {
         return false;
     }
-    if (!tokens(product?.product || "").some((token) =>
-            tokenMatches(token, collision.product))) {
+    if (!containsTokens(tokens(collision.product),
+            tokens(product?.product || ""))) {
         return false;
     }
     if (Array.isArray(collision.companions) && collision.companions.length > 0) {
@@ -1315,9 +1351,7 @@ export function summarize(results) {
  *
  * @param {string} file
  */
-export async function readStatus(file) {
-    const text = await readFile(file, "utf8");
-    const parsed = JSON.parse(text);
+export function statusFromRaw(parsed) {
     const findings = parsed.vulnerabilities ?? parsed.top ?? [];
     return {
         schemaVersion: parsed.schema_version ?? 0,
@@ -1325,6 +1359,10 @@ export async function readStatus(file) {
         tracker: parsed.tracker ?? null,
         findings,
     };
+}
+
+export async function readStatus(file) {
+    return statusFromRaw(JSON.parse(await readFile(file, "utf8")));
 }
 
 /**
@@ -1579,7 +1617,8 @@ async function main() {
         return;
     }
 
-    const status = await readStatus(options.status);
+    const rawStatus = JSON.parse(await readFile(options.status, "utf8"));
+    const status = statusFromRaw(rawStatus);
     const evidence = await readEvidence(options.evidence);
     const ignore = await readIgnore(options.ignore);
 
@@ -1601,19 +1640,74 @@ async function main() {
         ),
     ];
 
+    const triageProgress = {
+        phase: "fetch",
+        started_at_epoch: Math.floor(Date.now() / 1000),
+        updated_at_epoch: Math.floor(Date.now() / 1000),
+        total: cveIds.length,
+        done: 0,
+        resolved: 0,
+        failed: 0,
+    };
+    let progressTimer = null;
+    let progressWrites = Promise.resolve();
+    const queueProgressWrite = () => {
+        if (!options.embed) {
+            return;
+        }
+        triageProgress.updated_at_epoch = Math.floor(Date.now() / 1000);
+        const snapshot = {
+            ...rawStatus,
+            triage_progress: { ...triageProgress },
+        };
+        const file = options.status;
+        progressWrites = progressWrites
+            .then(async () => {
+                const temporary = `${file}.tmp`;
+                await writeFile(temporary, `${JSON.stringify(snapshot, null, 2)}\n`);
+                await rename(temporary, file);
+            })
+            .catch((error) => {
+                process.stderr.write(
+                    `warning: could not write triage progress: ${error.message}\n`);
+            });
+    };
+    if (options.embed) {
+        progressTimer = setInterval(queueProgressWrite, 2000);
+        progressTimer.unref?.();
+        queueProgressWrite();
+    }
+
     /** @type {Map<string, CveMetadata|null>} */
     const cves = new Map();
     let fetched = 0;
+    let processed = 0;
     await pool(cveIds, options.concurrency, async (cveId) => {
         const cve = await loadCve(cveId, {
             cacheDir: options.cache,
             fetch: options.fetch,
         });
         cves.set(cveId, cve);
+        processed += 1;
         if (cve) {
             fetched += 1;
         }
+        triageProgress.done = processed;
+        triageProgress.resolved = fetched;
+        triageProgress.failed = processed - fetched;
     });
+
+    if (options.embed) {
+        if (progressTimer) {
+            clearInterval(progressTimer);
+            progressTimer = null;
+        }
+        triageProgress.phase = "classify";
+        triageProgress.done = cveIds.length;
+        triageProgress.resolved = fetched;
+        triageProgress.failed = cveIds.length - fetched;
+        queueProgressWrite();
+    }
 
     const results = triage({
         status: { ...status, findings },
@@ -1662,19 +1756,28 @@ async function main() {
         // Fold the verdicts into the scan itself; the applet then reads a
         // single file. Write through a temporary name so a concurrent read
         // never sees a half-written status.json.
-        const raw = JSON.parse(await readFile(options.status, "utf8"));
-        const updated = embedVerdicts(raw, results);
-        raw.triage_ready = true;
-        raw.triage_failed = false;
-        raw.triage_updated_at = new Date().toISOString();
+        await progressWrites;
+        const updated = embedVerdicts(rawStatus, results);
+        rawStatus.triage_ready = true;
+        rawStatus.triage_failed = false;
+        rawStatus.triage_updated_at = new Date().toISOString();
         // How much of the CVE list the pass could actually read. The applet
         // keeps unverified findings visible when this is zero.
-        raw.triage_coverage = {
+        rawStatus.triage_coverage = {
             referenced: cveIds.length,
             resolved: fetched,
         };
+        rawStatus.triage_progress = {
+            phase: "done",
+            started_at_epoch: triageProgress.started_at_epoch,
+            updated_at_epoch: Math.floor(Date.now() / 1000),
+            total: cveIds.length,
+            done: cveIds.length,
+            resolved: fetched,
+            failed: cveIds.length - fetched,
+        };
         const temporary = `${options.status}.tmp`;
-        await writeFile(temporary, `${JSON.stringify(raw, null, 2)}\n`);
+        await writeFile(temporary, `${JSON.stringify(rawStatus, null, 2)}\n`);
         await rename(temporary, options.status);
         if (!options.quiet) {
             process.stdout.write(

@@ -1904,6 +1904,8 @@ def annotate_tracker(vulnerabilities, entries, complete, fetched=0, failures=0,
         "fix_staged": 0,
         "fix_available": 0,
         "phase": progress.get("phase") or ("done" if complete else "pending"),
+        "started_at_epoch": progress.get("started_at_epoch") or 0,
+        "phase_started_at_epoch": progress.get("phase_started_at_epoch") or 0,
         "total_cves": progress.get("total_cves", len(cves)),
         "total_issues": progress.get("total_issues", 0),
         "issues_checked": progress.get("issues_checked", 0),
@@ -2162,8 +2164,11 @@ def tracker_mode(status_path, cache_path):
     fetched = 0
     failures = 0
     flags = {"auth_failed": False, "throttled": False}
+    now_epoch = int(time.time())
     progress = {
         "phase": "packages" if pending else "issues",
+        "started_at_epoch": now_epoch,
+        "phase_started_at_epoch": now_epoch,
         "total_cves": len(cves),
         "total_issues": 0,
         "issues_checked": 0,
@@ -2187,6 +2192,8 @@ def tracker_mode(status_path, cache_path):
     probed_versions = {}
 
     def publish_progress(phase, **fields):
+        if phase != progress.get("phase"):
+            progress["phase_started_at_epoch"] = int(time.time())
         progress.update({
             "phase": phase,
             "throttled": flags["throttled"],

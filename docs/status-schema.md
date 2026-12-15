@@ -45,6 +45,7 @@ Current schema version: **7**.
 | `triage_ready` | bool | `false` while the tracker/triage pass is still running |
 | `triage_failed` | bool | The last triage pass failed; the previous verdicts are kept |
 | `triage_coverage` | object | `{ referenced, resolved }`: how many CVE records the pass could read |
+| `triage_progress` | object | Optional live triage counters; see below |
 | `vulnerabilities` | array | Finding records; older files may use `top` |
 
 Legacy compatibility:
@@ -128,6 +129,26 @@ them, so they are unknown rather than doubtful and stay visible. When
 `triage_coverage.resolved` is 0 the applet also warns that no CVE record could
 be read instead of presenting an empty list as triaged.
 
+### Triage progress
+
+While `triage_ready` is `false`, the triage tool writes a small
+`triage_progress` object so the header can show how many CVE records it has
+processed and estimate the remaining time:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `phase` | string | `fetch`, `classify` or `done` |
+| `total` | number | Unique CVE records in this pass |
+| `done` | number | CVE records processed |
+| `resolved` | number | Records actually readable |
+| `failed` | number | Records that could not be read |
+| `started_at_epoch` | number | Seconds since the epoch when the pass started |
+| `updated_at_epoch` | number | Last progress write |
+
+The applet polls status.json every 3 s while the tracker or triage pass is
+active. The file is written with the usual temporary-name rename, so a reader
+never sees a half-written status.
+
 ### `origins`
 
 ```json
@@ -197,6 +218,8 @@ the version stays the same.
 | `available` | bool | Tracker data is available |
 | `complete` | bool | A tracker pass is still running when `false` |
 | `phase` | string | `pending`, `waiting`, `packages`, `cves`, `issues`, `probes`, `done` |
+| `started_at_epoch` | number | Seconds since the epoch when the tracker pass started |
+| `phase_started_at_epoch` | number | Seconds since the epoch when the current phase started |
 | `updated_at` | string | Last progress write |
 | `cves` | number | Total CVEs considered |
 | `queried` | number | CVEs queried |

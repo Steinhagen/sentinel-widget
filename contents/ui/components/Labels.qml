@@ -2,6 +2,7 @@ import QtQml
 import QtQuick
 import "../domain/time.mjs" as Time
 import "../domain/tracker.mjs" as Tracker
+import "../domain/progress.mjs" as Progress
 
 // All user-facing copy and token-to-word mapping. Domain modules stay free of
 // i18n; components receive this object explicitly.
@@ -627,6 +628,186 @@ QtObject {
         }
     }
 
+    function durationLabel(seconds, roundUp) {
+        const value = Number(seconds);
+        if (!isFinite(value) || value < 0) {
+            return "";
+        }
+        if (value < 60) {
+            return i18n("%1 s", Math.max(1, Math.round(value)));
+        }
+        if (value < 3600) {
+            const minutes = roundUp === true
+                ? Math.ceil(value / 60) : Math.floor(value / 60);
+            return i18n("%1 min", Math.max(1, minutes));
+        }
+        const hours = roundUp === true
+            ? Math.ceil(value / 3600) : Math.floor(value / 3600);
+        return i18n("%1 h", Math.max(1, hours));
+    }
+
+    function progressPercentText(done, total) {
+        const count = Number(total);
+        if (!isFinite(count) || count <= 0) {
+            return "";
+        }
+        const value = Math.max(0, Math.min(100,
+            Math.round((Number(done) / count) * 100)));
+        return i18n("%1%", value);
+    }
+
+    function elapsedFromEpoch(startedAtEpoch, nowMs) {
+        const seconds = Time.elapsedSeconds(startedAtEpoch, nowMs);
+        if (seconds < 0) {
+            return "";
+        }
+        return i18n("Elapsed %1", labels.durationLabel(seconds, false));
+    }
+
+    function etaFromEpoch(done, total, startedAtEpoch, nowMs) {
+        const remaining = Time.remainingSeconds(done, total,
+            startedAtEpoch, nowMs);
+        if (remaining < 0) {
+            return "";
+        }
+        return i18n("~%1 left", labels.durationLabel(remaining, true));
+    }
+
+    function triageProgressText(progress) {
+        if (!progress || !(Number(progress.total) > 0)
+                || progress.phase === "classify") {
+            return labels.triagingFindings();
+        }
+        let text = i18n("Fetching CVE records: %1/%2",
+            progress.done, progress.total);
+        if (progress.failed > 0) {
+            text += i18n(" (%1 failed)", progress.failed);
+        }
+        return text;
+    }
+
+    function progressView(scanning, trackerBusy, triagePending, progress,
+            triageProgress, scanStartedAtMs, nowMs) {
+        const phase = Progress.phaseOf(scanning === true,
+            trackerBusy === true, triagePending === true);
+        if (phase.length === 0) {
+            return {
+                active: false,
+                phase: "",
+                summary: "",
+                tooltip: "",
+                ratio: 0,
+                indeterminate: false,
+                buttonText: ""
+            };
+        }
+
+        const step = Progress.stepOf(phase);
+        let detail = "";
+        let ratio = 0;
+        let indeterminate = true;
+        let elapsed = "";
+        let eta = "";
+        let summary = "";
+        let tooltip = "";
+        let buttonText = "";
+        const steps = 3;
+
+        if (phase === "scan") {
+            detail = labels.scanningForVulnerabilities();
+            elapsed = Number(scanStartedAtMs) > 0
+                ? labels.elapsedFromEpoch(Number(scanStartedAtMs) / 1000, nowMs)
+                : "";
+            summary = i18n("Step %1/%2", step, steps) + " · " + detail;
+            if (elapsed.length > 0) {
+                summary += " · " + elapsed;
+            }
+            tooltip = i18n("Step %1/%2", step, steps) + "\n" + detail;
+            if (elapsed.length > 0) {
+                tooltip += "\n" + elapsed;
+            }
+            tooltip += "\n"
+                + i18n("The scanner reports no percentage; the report appears when the scan finishes.");
+            buttonText = labels.scanButtonText(true);
+        } else if (phase === "tracker") {
+            detail = trackerProgressText(progress);
+            const percent = progress
+                ? labels.progressPercentText(progress.done, progress.total)
+                : "";
+            ratio = progress && progress.total > 0
+                ? progress.done / progress.total : 0;
+            indeterminate = !(progress && progress.total > 0);
+            elapsed = progress
+                ? labels.elapsedFromEpoch(progress.startedAtEpoch, nowMs) : "";
+            eta = progress
+                ? labels.etaFromEpoch(progress.done, progress.total,
+                    progress.phaseStartedAtEpoch > 0
+                        ? progress.phaseStartedAtEpoch
+                        : progress.startedAtEpoch, nowMs)
+                : "";
+            summary = i18n("Step %1/%2", step, steps) + " · " + detail;
+            if (percent.length > 0) {
+                summary += " · " + percent;
+            }
+            if (eta.length > 0) {
+                summary += " · " + eta;
+            } else if (elapsed.length > 0) {
+                summary += " · " + elapsed;
+            }
+            tooltip = i18n("Step %1/%2", step, steps) + "\n" + detail;
+            if (percent.length > 0) {
+                tooltip += " · " + percent;
+            }
+            if (elapsed.length > 0 || eta.length > 0) {
+                tooltip += "\n"
+                    + [elapsed, eta].filter((part) => part.length > 0).join(" · ");
+            }
+            buttonText = labels.checkingTrackerButtonText();
+        } else {
+            detail = triageProgressText(triageProgress);
+            const percent = triageProgress
+                ? labels.progressPercentText(triageProgress.done, triageProgress.total)
+                : "";
+            ratio = triageProgress && triageProgress.total > 0
+                ? triageProgress.done / triageProgress.total : 0;
+            indeterminate = !(triageProgress && triageProgress.total > 0);
+            elapsed = triageProgress
+                ? labels.elapsedFromEpoch(triageProgress.startedAtEpoch, nowMs) : "";
+            eta = triageProgress
+                ? labels.etaFromEpoch(triageProgress.done, triageProgress.total,
+                    triageProgress.startedAtEpoch, nowMs)
+                : "";
+            summary = i18n("Step %1/%2", step, steps) + " · " + detail;
+            if (percent.length > 0) {
+                summary += " · " + percent;
+            }
+            if (eta.length > 0) {
+                summary += " · " + eta;
+            } else if (elapsed.length > 0) {
+                summary += " · " + elapsed;
+            }
+            tooltip = i18n("Step %1/%2", step, steps) + "\n" + detail;
+            if (percent.length > 0) {
+                tooltip += " · " + percent;
+            }
+            if (elapsed.length > 0 || eta.length > 0) {
+                tooltip += "\n"
+                    + [elapsed, eta].filter((part) => part.length > 0).join(" · ");
+            }
+            buttonText = labels.triagingButtonText();
+        }
+
+        return {
+            active: true,
+            phase: phase,
+            summary: summary,
+            tooltip: tooltip,
+            ratio: Math.max(0, Math.min(1, ratio)),
+            indeterminate: indeterminate,
+            buttonText: buttonText
+        };
+    }
+
     function trackerSummaryText(vm, store) {
         const tracker = store ? store.tracker : null;
         if (!tracker) {
@@ -687,8 +868,11 @@ QtObject {
     }
 
     function toolTipSubText(store, vm) {
-        if (store.scanning) {
-            return i18n("Scanning for vulnerabilities…");
+        const progress = labels.progressView(store.scanning, store.trackerBusy,
+            store.triagePending, store.progress, store.triageProgress,
+            store.scanStartedAtMs, store.progressNow);
+        if (progress.active) {
+            return progress.tooltip;
         }
         const relative = relativeTime(vm.lastScanAge);
         const summary = stateSummary(vm.reportModel,
@@ -1109,6 +1293,10 @@ QtObject {
 
     function triagingButtonText() {
         return i18n("Triaging…");
+    }
+
+    function checkingTrackerButtonText() {
+        return i18n("Checking tracker…");
     }
 
     function settingsTooltip() {

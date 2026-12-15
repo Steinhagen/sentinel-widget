@@ -118,6 +118,8 @@ export function progressOf(tracker) {
             total: 0,
             done: 0,
             failed: 0,
+            startedAtEpoch: 0,
+            phaseStartedAtEpoch: 0,
             throttled: false,
             authFailed: false
         };
@@ -160,6 +162,8 @@ export function progressOf(tracker) {
         issueFailed: Number(tracker.issue_failed || 0),
         probeFailed: Number(tracker.probes_failed || 0),
         fallbackFailed: Number(tracker.fallback_failed || 0),
+        startedAtEpoch: Number(tracker.started_at_epoch || 0),
+        phaseStartedAtEpoch: Number(tracker.phase_started_at_epoch || 0),
         throttled: tracker.throttled === true,
         authFailed: tracker.auth_failed === true,
         systemChannel: tracker.system_channel ? String(tracker.system_channel) : ""

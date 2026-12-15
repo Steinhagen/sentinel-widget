@@ -62,12 +62,16 @@ can be reviewed and, later, adopted by the backend.
 6. **Known package-name collisions.** Two unrelated projects can share a
    name. `PACKAGE_COLLISIONS` lists the known identities where the CVE
    vendor/product belongs to the other project: Hackage `tar` vs GNU Tar,
-   the Thunderbolt daemon `bolt` vs Puppet Bolt, and the POSIX `dash` shell
-   vs Plotly Dash. The finding is suppressed (`identity-mismatch`) when the
-   package name matches and the CVE vendor/product matches the entry. An
-   entry can additionally require an ecosystem or major version, or require
-   companion products (`dash-core-components`) so the real package is not
-   hidden.
+   the Thunderbolt daemon `bolt` vs Puppet Bolt, the POSIX `dash` shell vs
+   Plotly Dash, C/C++ `snappy` vs KnpLabs' PHP `snappy`, C `zlib` and the
+   Haskell `zlib` binding vs the Ruby `zlib` gem, Haskell `filelock` vs
+   Python `filelock`, Haskell `regex` vs the Rust `regex` crate, and the Go
+   toolchain `go` vs the ecies Go module. The finding is suppressed
+   (`identity-mismatch`) when the package name matches and the CVE
+   vendor/product matches the entry. An entry can require an ecosystem
+   (`ecosystem` or `ecosystems`), exclude an ecosystem
+   (`excludeEcosystems`), require a major version, or require companion
+   products (`dash-core-components`) so the real package is not hidden.
 7. **Language bindings.** Some packages are bindings to a C library (Hackage
    `zlib`, for example). Their package version is not the C library version.
    When the CVE names the C library, the pass reads the library version the
@@ -113,9 +117,9 @@ The tables in the tool are the maintenance points:
 | `PACKAGE_ALIASES` | Package names that mean the same software (`linux`/`kernel`, `libupnp`/`pupnp`) | A real CVE is suppressed because the names differ |
 | `DISTRIBUTIONS`, `PLATFORMS` | Vendors that ship components inside their own OS or platform | A distribution-scoped CVE is wrongly suppressed |
 | `LIBRARY_BINDINGS` | Language binding → C library, plus the ecosystem whose origins identify the binding | A binding package collides with a C library CVE |
-| `PACKAGE_COLLISIONS` | Known same-name packages, the other project's vendor/product, and optional ecosystem, major version or companion-product conditions | A package is confirmed against the wrong project with the same name |
+| `PACKAGE_COLLISIONS` | Known same-name packages, the other project's vendor/product, and optional ecosystem allow/deny, major version or companion-product conditions | A package is confirmed against the wrong project with the same name |
 | `CMS_VENDORS` | Vendors that publish CMS modules | A CMS module name collides with an unrelated package |
-| `ECOSYSTEM_ORIGINS` | Origin-name patterns for Haskell, PHP, Python and Node | A package ecosystem cannot be inferred |
+| `ECOSYSTEM_ORIGINS` | Origin-name patterns for Haskell, PHP, Python, Ruby and Node | A package ecosystem cannot be inferred |
 
 Every new entry needs a regression test in `tests/tools/triage.test.mjs`.
 Tests should assert both the fixed case and a control that must keep its
@@ -191,6 +195,28 @@ vendor/product; no table update is needed for that case.
 - Verdict: `suppressed` / `tracker-fixed` when the backend fix state is
   available, otherwise `version-not-affected`.
 
+**CVE-2023-28115 / CVE-2023-41330 — C/C++ Snappy vs KnpLabs PHP Snappy.**
+
+- Finding: `snappy` 1.2.2, the C++ compression library pulled in by QEMU.
+- CVE: KnpLabs' PHP `snappy` below 1.4.2 / 1.4.3.
+- Rule: `PACKAGE_COLLISIONS` with the PHP ecosystem excluded.
+- Verdict: `suppressed` / `identity-mismatch`.
+- Why: the CVE range starts with `<`. Before the parser learned that form,
+  this row was unverified `no-version-range` and hidden. Once the range
+  parsed, the exact `snappy` product name passed the identity gate even though
+  KnpLabs' PHP library is a different project.
+
+**CVE-2026-27820 — Ruby zlib gem vs C zlib and Haskell zlib.**
+
+- Findings: `zlib` 1.4 (the C library, pulled in by Crossover) and `zlib`
+  0.7.1.1 (the Haskell binding, pulled in by haskell-language-server).
+- CVE: the Ruby `zlib` gem before 3.0.1 (and later 3.x ranges).
+- Rule: `PACKAGE_COLLISIONS` with the Ruby ecosystem excluded.
+- Verdict: `suppressed` / `identity-mismatch`.
+- Why: both installed packages are unrelated to the Ruby gem. The same mechanism
+  handles Haskell `filelock` vs Python `filelock`, Haskell `regex` vs the Rust
+  `regex` crate, and the Go toolchain `go` vs the ecies Go module.
+
 **CVE-2026-111497 — scanner flags a fixed brotli.**
 
 - Finding: `brotli` 1.2.1; the CVE affects 1.0.3–1.2.0 and is fixed in 1.2.1.
@@ -250,6 +276,11 @@ nix develop --command node tools/triage.mjs \
 - `--only CVE-…,CVE-…` and `--limit N` keep a run short.
 - `--quiet` suppresses the summary; the JSON report is written with `--out`.
 - `--ignore FILE` applies a dismissal list; see below.
+- With `--embed`, the tool updates `status.json` with a `triage_progress`
+  object while it fetches CVE records (processed/total, resolved, failed and a
+  start time), so the applet can show counts and an estimated remaining time.
+  The final atomic write sets `triage_ready`, embeds the verdicts and records
+  `triage_coverage`.
 
 The report contains the totals, the reason histogram and one record per
 finding:

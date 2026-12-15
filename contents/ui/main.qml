@@ -82,7 +82,7 @@ PlasmoidItem {
     Plasmoid.title: i18n("Sentinel")
     Plasmoid.icon: sentinelLabels.stateIcon(viewModel.state,
         scanStore.hasReport, viewModel.maxSeverity)
-    Plasmoid.busy: scanStore.scanning
+    Plasmoid.busy: scanStore.busy
 
     // The shell's default compact representation uses this badge.
     badgeText: sentinelLabels.badgeText(scanStore.report,
@@ -95,7 +95,7 @@ PlasmoidItem {
         PlasmaCore.Action {
             text: i18n("Scan for Vulnerabilities Now")
             icon.name: "view-refresh"
-            enabled: !scanStore.scanning
+            enabled: !scanStore.busy
             onTriggered: scanStore.startScan()
         },
         PlasmaCore.Action {

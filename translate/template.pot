@@ -22,6 +22,10 @@ msgstr ""
 msgid "General"
 msgstr ""
 
+#: contents/config/config.qml
+msgid "Ignored findings"
+msgstr ""
+
 #: contents/ui/components/Labels.qml
 msgid ""
 "The Fix pill names the stage the fix currently sits in, and “fixed” once it reached the channel this system updates from (nixos-unstable or nixos-XX.YY):\n"
@@ -242,6 +246,96 @@ msgid "closed"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
+msgid "Built from %1"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Revision: %1"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "ORIGIN"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Introduced by"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "TRAILS"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 origin"
+msgid_plural "%1 origins"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 trail"
+msgid_plural "%1 trails"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/Labels.qml
+msgid "Click an origin to filter all findings."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Fix"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Tracker"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Channel"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Tracker package: %1"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Your channel: %1"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Nixpkgs branches"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 branch checked"
+msgid_plural "%1 branches checked"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/Labels.qml
+msgid "your channel"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Affected in all checked branches"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Fixed in at least one checked branch"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Some branches have no verdict"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Open tracker"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Open fix"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
 msgid "Introduced by: %1"
 msgstr ""
 
@@ -287,6 +381,14 @@ msgstr ""
 
 #: contents/ui/components/Labels.qml
 msgid "Update to a branch marked ✓ to get the fix."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "This package attribute is still affected in every checked branch."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "No checked branch has a fix yet."
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -378,10 +480,6 @@ msgid "Installed version: %1"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "Your channel: %1"
-msgstr ""
-
-#: contents/ui/components/Labels.qml
 msgid "just now"
 msgstr ""
 
@@ -460,6 +558,42 @@ msgid "Checking security tracker: %1/%2 CVEs"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
+msgid "%1 s"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 min"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 h"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1%"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Elapsed %1"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "~%1 left"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Fetching CVE records: %1/%2"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Step %1/%2"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The scanner reports no percentage; the report appears when the scan finishes."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
 msgid "%1 finding untracked"
 msgid_plural "%1 findings untracked"
 msgstr[0] ""
@@ -512,19 +646,11 @@ msgid "Scores and versions come from the scanned system; NixOS may already carry
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "The second line shows the dependency chain that introduced the finding. Click it to filter to that origin, or use the “Group by” menu to group the list by priority, package or origin. Right-click a row for tracker, fix and copy actions. Origin data is written by the scan service."
+msgid "The second line shows the dependency chain that introduced the finding. Click it to filter to that origin, or use the “Group by” menu to group the list by priority, package, CVE or origin. Right-click a row for tracker, fix and copy actions. Origin data is written by the scan service."
 msgstr ""
 
 #: contents/ui/components/Labels.qml
 msgid "The CSV report and scan log are available from the widget's context menu."
-msgstr ""
-
-#: contents/ui/components/Labels.qml
-msgid "Scanning for vulnerabilities…"
-msgstr ""
-
-#: contents/ui/components/Labels.qml
-msgid "Triaging findings against the CVE records…"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -606,15 +732,25 @@ msgid "Sort by %1"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
+msgid "%1 hidden finding"
+msgid_plural "%1 hidden findings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/Labels.qml
 msgid "%1 of %2"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "%1 of %2 (+ %3 false positive)"
+msgid "Triage"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "%1 of %2 (+ %3 false positives)"
+msgid "False positive"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Confirmed"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -638,6 +774,10 @@ msgid "The CVE's version scheme does not compare with the installed version."
 msgstr ""
 
 #: contents/ui/components/Labels.qml
+msgid "The Nixpkgs tracker says the master branch is affected, but the installed version is outside the CVE range."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
 msgid "The CVE is scoped to a distribution or platform, not to this package."
 msgstr ""
 
@@ -650,11 +790,133 @@ msgid "Right-click the row and choose “Ignore this finding” if it is a false
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "Ignore this finding (false positive)"
+msgid "The tracker lists this CVE only for a different package variant; it does not apply to the installed package."
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "The parenthesised findings are hidden by the triage pass. Turn the setting off to show them again."
+msgid "The tracker has no matching package entry, so applicability is unknown."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The installed version is outside the CVE's affected range."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The language binding links an unaffected version of the C library."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The language binding links an affected version of the C library."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Could not determine which version of the C library the binding uses."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The linked C library version does not compare with the CVE's affected range."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The CVE targets %1's %2 module, not this package."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The CVE targets a content management system module, not this package."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The CVE does not describe this package."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The Nixpkgs tracker rejected this match."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The Nixpkgs tracker says this version is unaffected."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The Nixpkgs tracker reports the installed version as fixed."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "You ignored this finding."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The installed version is inside the CVE's affected range."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The Nixpkgs tracker confirmed this match."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "An OSV advisory confirms this match."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The triage pass classified this finding as a false positive."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The triage pass confirmed that this CVE describes the installed package."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Shown because triage verdicts are off; enable them to hide this finding."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Ignore this finding (false positive)"
+msgstr ""
+
+#: contents/ui/components/Labels.qml contents/ui/configIgnored.qml
+msgid "Restore this finding"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Show all findings"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The parenthesised findings are hidden by the triage or OSV settings or ignored by you. Ignored findings can be restored in the settings."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 unverified finding"
+msgid_plural "%1 unverified findings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 false positive"
+msgid_plural "%1 false positives"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 ignored finding"
+msgid_plural "%1 ignored findings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 OSV advisory"
+msgid_plural "%1 OSV advisories"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/Labels.qml
+msgid "%1 other hidden finding"
+msgid_plural "%1 other hidden findings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/Labels.qml
+msgid "Hidden: %1. Click to show them."
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -674,7 +936,11 @@ msgid "Package"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "Fix"
+msgid "Nixpkgs"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Origin"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -683,10 +949,6 @@ msgstr ""
 
 #: contents/ui/components/Labels.qml
 msgid "Priority"
-msgstr ""
-
-#: contents/ui/components/Labels.qml
-msgid "Origin"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -701,7 +963,11 @@ msgstr ""
 msgid "Unknown package"
 msgstr ""
 
-#: contents/ui/components/Labels.qml contents/ui/configGeneral.qml
+#: contents/ui/components/Labels.qml
+msgid "Unknown CVE"
+msgstr ""
+
+#: contents/ui/components/Labels.qml contents/ui/configIgnored.qml
 msgid "%1 finding"
 msgid_plural "%1 findings"
 msgstr[0] ""
@@ -720,6 +986,22 @@ msgid "CRITICAL EXPOSURE"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
+msgid "HIGH EXPOSURE"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "MEDIUM EXPOSURE"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "LOW EXPOSURE"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "UNKNOWN EXPOSURE"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
 msgid "potential vulnerabilities"
 msgstr ""
 
@@ -730,8 +1012,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: contents/ui/components/Labels.qml
-msgid "%1 CVE"
-msgid_plural "%1 CVEs"
+msgid "%1 unique CVE"
+msgid_plural "%1 unique CVEs"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -748,11 +1030,15 @@ msgid "Scanning…"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
+msgid "Scan now"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
 msgid "Triaging…"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "Scan now"
+msgid "Checking tracker…"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -772,7 +1058,7 @@ msgid "Filter findings"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "CVE, package or origin"
+msgid "CVE, package, origin or excluded term"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -781,6 +1067,10 @@ msgstr ""
 
 #: contents/ui/components/Labels.qml
 msgid "CVE ID"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Exclude (e.g. ffmpeg)"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -797,6 +1087,10 @@ msgstr ""
 
 #: contents/ui/components/Labels.qml
 msgid "Search: %1"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Not: %1"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -821,6 +1115,10 @@ msgstr ""
 
 #: contents/ui/components/Labels.qml
 msgid "Clear the search"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Remove the exclusion filter"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -888,19 +1186,19 @@ msgid "Grouped by package"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
+msgid "Grouped by CVE"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
 msgid "Grouped by origin"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "Group findings by priority, package or origin"
+msgid "Group findings by priority, package, CVE or origin"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
 msgid "No grouping"
-msgstr ""
-
-#: contents/ui/components/Labels.qml
-msgid "Show all findings"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -948,7 +1246,11 @@ msgid "Open %1 in the vulnerability database"
 msgstr ""
 
 #: contents/ui/components/Labels.qml
-msgid "The last scan did not finish. Scan again to complete it."
+msgid "The triage pass failed; showing the last verdicts."
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "The triage pass could not read any CVE record; unverified findings are shown."
 msgstr ""
 
 #: contents/ui/components/Labels.qml
@@ -965,6 +1267,14 @@ msgstr ""
 
 #: contents/ui/components/Labels.qml contents/ui/main.qml
 msgid "Sentinel"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Scanning for vulnerabilities…"
+msgstr ""
+
+#: contents/ui/components/Labels.qml
+msgid "Triaging findings against the CVE records…"
 msgstr ""
 
 #: contents/ui/configGeneral.qml
@@ -992,23 +1302,23 @@ msgid "Hide findings classified as false positives"
 msgstr ""
 
 #: contents/ui/configGeneral.qml
-msgid "Findings whose CVE does not describe the installed package are hidden. The verdicts come from the triage pass (tools/triage.mjs) or from the scan service. Findings it could not verify stay visible."
+msgid "Unverified findings:"
 msgstr ""
 
 #: contents/ui/configGeneral.qml
-msgid "Ignored findings:"
+msgid "Hide findings the triage pass could not confirm"
 msgstr ""
 
 #: contents/ui/configGeneral.qml
-msgid "None"
+msgid "OSV advisories:"
 msgstr ""
 
 #: contents/ui/configGeneral.qml
-msgid "Restore all"
+msgid "Hide all OSV findings"
 msgstr ""
 
 #: contents/ui/configGeneral.qml
-msgid "Use “Ignore this finding” in a row's context menu to hide a finding the scanners matched to the wrong package. Ignored findings stay hidden until you restore them here."
+msgid "Findings whose CVE does not describe the installed package are hidden by “Triage verdicts”; findings the triage pass could not confirm are hidden by “Unverified findings”; OSV advisories are hidden by “OSV advisories”. The verdicts come from the triage pass (tools/triage.mjs) or from the scan service. The Triage column remains visible so a restored finding keeps its verdict."
 msgstr ""
 
 #: contents/ui/configGeneral.qml
@@ -1031,6 +1341,30 @@ msgstr ""
 msgid "The token is stored in this applet's configuration (only readable by you) and is used by the root scan service on its next run. It is optional: without it, every CVE still links to the Nixpkgs security tracker. Leave this empty to use a token installed at /var/lib/sentinel/tracker-token, if any."
 msgstr ""
 
+#: contents/ui/configIgnored.qml
+msgid "all versions"
+msgstr ""
+
+#: contents/ui/configIgnored.qml
+msgid "Use “Ignore this finding” in a row's context menu or the crossed-eye action to hide a finding the scanners matched to the wrong package. A version-scoped ignore only hides that exact version; it reappears after a package bump so it can be reviewed again."
+msgstr ""
+
+#: contents/ui/configIgnored.qml
+msgid "Ignored findings:"
+msgstr ""
+
+#: contents/ui/configIgnored.qml
+msgid "None"
+msgstr ""
+
+#: contents/ui/configIgnored.qml
+msgid "Restore all"
+msgstr ""
+
+#: contents/ui/configIgnored.qml
+msgid "No ignored findings."
+msgstr ""
+
 #: contents/ui/main.qml
 msgid "Scan for Vulnerabilities Now"
 msgstr ""
@@ -1045,47 +1379,4 @@ msgstr ""
 
 #: contents/ui/main.qml
 msgid "Open Nixpkgs Security Tracker"
-msgstr ""
-
-#: contents/ui/components/Labels.qml
-msgid "%1 unverified finding"
-msgid_plural "%1 unverified findings"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-
-#: contents/ui/components/Labels.qml
-msgid "%1 false positive"
-msgid_plural "%1 false positives"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-
-#: contents/ui/components/Labels.qml
-msgid "%1 ignored finding"
-msgid_plural "%1 ignored findings"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-
-#: contents/ui/components/Labels.qml
-msgid "%1 OSV advisory"
-msgid_plural "%1 OSV advisories"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-
-#: contents/ui/components/Labels.qml
-msgid "%1 other hidden finding"
-msgid_plural "%1 other hidden findings"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-
-#: contents/ui/components/Labels.qml
-msgid "Hidden: %1. Click to show them."
-msgstr ""
-
-#: contents/ui/components/Labels.qml
-msgid "The triage pass could not read any CVE record; unverified findings are shown."
 msgstr ""

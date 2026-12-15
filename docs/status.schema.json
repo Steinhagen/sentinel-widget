@@ -18,6 +18,10 @@
     "error": { "type": ["string", "null"] },
     "source": { "$ref": "#/$defs/source" },
     "tracker": { "$ref": "#/$defs/trackerProgress" },
+    "triage_ready": { "type": "boolean" },
+    "triage_failed": { "type": "boolean" },
+    "triage_coverage": { "$ref": "#/$defs/triageCoverage" },
+    "triage_progress": { "$ref": "#/$defs/triageProgress" },
     "vulnerabilities": {
       "type": "array",
       "items": { "$ref": "#/$defs/finding" }
@@ -32,6 +36,27 @@
         "ref": { "type": "string" },
         "rev": { "type": "string" },
         "short_rev": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "triageCoverage": {
+      "type": ["object", "null"],
+      "properties": {
+        "referenced": { "type": "number", "minimum": 0 },
+        "resolved": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "triageProgress": {
+      "type": ["object", "null"],
+      "properties": {
+        "phase": { "type": "string" },
+        "total": { "type": "number", "minimum": 0 },
+        "done": { "type": "number", "minimum": 0 },
+        "resolved": { "type": "number", "minimum": 0 },
+        "failed": { "type": "number", "minimum": 0 },
+        "started_at_epoch": { "type": "number" },
+        "updated_at_epoch": { "type": "number" }
       },
       "additionalProperties": true
     },
@@ -126,6 +151,8 @@
         "available": { "type": "boolean" },
         "complete": { "type": "boolean" },
         "phase": { "enum": ["pending", "waiting", "packages", "cves", "issues", "probes", "done"] },
+        "started_at_epoch": { "type": "number" },
+        "phase_started_at_epoch": { "type": "number" },
         "updated_at": { "type": "string" },
         "cves": { "type": "number" },
         "queried": { "type": "number" },

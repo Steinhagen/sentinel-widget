@@ -28,6 +28,9 @@ QtObject {
     property var report: null
     property var tracker: null
     property var triage: null
+    property var triageProgress: null
+    property double progressNow: Date.now()
+    property double scanStartedAtMs: 0
     property string phase: "idle"
     property bool serviceActive: false
     property string loadError: ""
@@ -59,13 +62,16 @@ QtObject {
     readonly property bool triagePending: deferredReport !== null
         && deferredReport.triageReady === false
     readonly property bool trackerBusy: tracker !== null && tracker.complete === false
+    // Scanning, tracker progress and triage all belong to the same user-facing
+    // running state. The most specific active phase wins in the header.
+    readonly property bool busy: scanning || trackerBusy || triagePending
     readonly property var progress: Tracker.progressOf(tracker)
     readonly property int trackerProgressTotal: progress ? progress.total : 0
     readonly property int trackerProgressDone: progress ? progress.done : 0
     readonly property string systemChannel: (tracker && tracker.system_channel)
         || (report && report.tracker && report.tracker.system_channel)
         || ""
-    readonly property int refreshInterval: trackerBusy
+    readonly property int refreshInterval: trackerBusy || triagePending
         ? 3000
         : (scanning ? 10000 : 60000)
 
@@ -114,6 +120,14 @@ QtObject {
     property Timer scanTimeoutTimer: Timer {
         interval: 150 * 60 * 1000
         onTriggered: store.onScanTimeout()
+    }
+
+    property Timer progressTimer: Timer {
+        interval: 1000
+        triggeredOnStart: true
+        repeat: true
+        running: store.busy
+        onTriggered: store.progressNow = Date.now()
     }
 
     property Timer hintTimer: Timer {
@@ -172,6 +186,7 @@ QtObject {
             // Adopt a scan that started before the applet/plasmashell restarted.
             store.preScanStamp = store.report ? store.report.stamp : "";
             store.phase = "scanning";
+            store.scanStartedAtMs = Date.now();
             store.scanError = "";
             store.scanTimeoutTimer.restart();
             store.scanStarted();
@@ -186,6 +201,7 @@ QtObject {
         }
         store.preScanStamp = store.report ? store.report.stamp : "";
         store.phase = "scanning";
+        store.scanStartedAtMs = Date.now();
         store.serviceActive = true;
         store.scanError = "";
         store.scanTimeoutTimer.restart();
@@ -201,6 +217,7 @@ QtObject {
     function onScanStartFailed(exitCode, stderr) {
         store.scanError = "start-failed";
         store.phase = "failed";
+        store.scanStartedAtMs = 0;
         store.serviceActive = false;
         store.scanTimeoutTimer.stop();
         store.scanFinished();
@@ -209,6 +226,7 @@ QtObject {
     function onScanTimeout() {
         store.scanError = "timeout";
         store.phase = "failed";
+        store.scanStartedAtMs = 0;
         store.serviceActive = false;
         store.scanFinished();
     }
@@ -216,6 +234,7 @@ QtObject {
     function finishScan() {
         const wasScanning = store.scanning;
         store.phase = "idle";
+        store.scanStartedAtMs = 0;
         store.serviceActive = false;
         store.scanTimeoutTimer.stop();
         if (wasScanning) {
@@ -241,6 +260,7 @@ QtObject {
         store.loadError = "";
         store.scanError = "";
         store.schemaNewer = next.schemaNewer;
+        store.triageProgress = next.triageProgress;
 
         if (next.trackerFingerprint !== store.trackerFingerprint) {
             store.tracker = next.tracker;

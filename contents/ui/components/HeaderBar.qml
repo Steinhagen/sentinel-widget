@@ -19,8 +19,10 @@ PlasmaExtras.PlasmoidHeading {
     property bool scanning: false
     property bool trackerBusy: false
     property bool triagePending: false
-    property bool serviceActive: false
     property var progress: null
+    property var triageProgress: null
+    property double scanStartedAtMs: 0
+    property double progressNow: 0
     property string trackerWarningText: ""
     property var labels: null
     property var theme: null
@@ -28,6 +30,12 @@ PlasmaExtras.PlasmoidHeading {
 
     signal scanRequested()
     signal settingsRequested()
+
+    readonly property var progressView: root.labels
+        ? root.labels.progressView(root.scanning, root.trackerBusy,
+            root.triagePending, root.progress, root.triageProgress,
+            root.scanStartedAtMs, root.progressNow)
+        : null
 
     leftPadding: 0
     rightPadding: 0
@@ -102,7 +110,8 @@ PlasmaExtras.PlasmoidHeading {
 
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
-                    text: root.stateSummary
+                    text: root.progressView && root.progressView.active
+                        ? root.progressView.summary : root.stateSummary
                     color: root.theme ? root.theme.mutedText : Kirigami.Theme.disabledTextColor
                     font.family: Kirigami.Theme.smallFont.family
                     font.pointSize: Kirigami.Theme.smallFont.pointSize
@@ -112,9 +121,12 @@ PlasmaExtras.PlasmoidHeading {
                         id: detailHover
                     }
 
-                    QQC2.ToolTip.text: root.detailTooltip
+                    QQC2.ToolTip.text: root.progressView && root.progressView.active
+                        ? root.progressView.tooltip : root.detailTooltip
                     QQC2.ToolTip.visible: detailHover.hovered
-                        && root.detailTooltip.length > 0
+                        && (root.progressView && root.progressView.active
+                            ? root.progressView.tooltip.length > 0
+                            : root.detailTooltip.length > 0)
                 }
             }
 
@@ -137,17 +149,11 @@ PlasmaExtras.PlasmoidHeading {
             ScanProgress {
                 id: headerProgress
 
-                active: root.scanning || root.trackerBusy || root.triagePending
-                indeterminate: root.triagePending
-                    || (root.scanning && !root.trackerBusy)
-                    || (root.trackerBusy && (!root.progress || root.progress.total <= 0))
-                ratio: root.progress
-                    ? root.progress.done / Math.max(1, root.progress.total) : 0
-                tooltipText: root.triagePending
-                    ? (root.labels ? root.labels.triagingFindings() : "")
-                    : (root.scanning
-                        ? (root.labels ? root.labels.scanningForVulnerabilities() : "")
-                        : (root.labels ? root.labels.trackerProgressText(root.progress) : ""))
+                active: root.progressView ? root.progressView.active : false
+                indeterminate: root.progressView
+                    ? root.progressView.indeterminate : false
+                ratio: root.progressView ? root.progressView.ratio : 0
+                tooltipText: root.progressView ? root.progressView.tooltip : ""
                 theme: root.theme
             }
 
@@ -172,15 +178,10 @@ PlasmaExtras.PlasmoidHeading {
             QQC2.Button {
                 id: scanButton
 
-                text: root.labels
-                    ? (root.scanning
-                        ? root.labels.scanButtonText(true)
-                        : (root.triagePending
-                            ? root.labels.triagingButtonText()
-                            : root.labels.scanButtonText(false)))
-                    : ""
-                enabled: !root.scanning && !root.triagePending
-                    && !(root.trackerBusy && root.serviceActive)
+                text: root.progressView && root.progressView.active
+                    ? root.progressView.buttonText
+                    : (root.labels ? root.labels.scanButtonText(false) : "")
+                enabled: !(root.progressView && root.progressView.active)
                 Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 1.65)
                 leftPadding: Kirigami.Units.gridUnit * 0.7
                 rightPadding: Kirigami.Units.gridUnit * 0.7

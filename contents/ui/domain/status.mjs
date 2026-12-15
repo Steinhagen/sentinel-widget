@@ -112,6 +112,31 @@ export function normalizeTracker(raw) {
 }
 
 /**
+ * Progress of the triage pass while it fetches CVE records. The status file
+ * carries this while `triage_ready` is false; null for older scans or before
+ * the triage pass starts.
+ */
+export function normalizeTriageProgress(raw) {
+    if (!raw || typeof raw !== "object") {
+        return null;
+    }
+    const total = Number(raw.total);
+    const done = Number(raw.done);
+    if (!isFinite(total) || !isFinite(done)) {
+        return null;
+    }
+    return {
+        phase: stringOf(raw.phase),
+        total: Math.max(0, total),
+        done: Math.max(0, done),
+        resolved: Math.max(0, Number(raw.resolved) || 0),
+        failed: Math.max(0, Number(raw.failed) || 0),
+        startedAtEpoch: Number(raw.started_at_epoch) || 0,
+        updatedAtEpoch: Number(raw.updated_at_epoch) || 0
+    };
+}
+
+/**
  * How many CVE records the triage pass could read, written by
  * `triage.mjs --embed`. Null on older status files without the field.
  */
@@ -209,6 +234,7 @@ export function normalizeReport(raw) {
         triageReady: source.triage_ready !== false,
         triageFailed: source.triage_failed === true,
         triageCoverage: normalizeTriageCoverage(source.triage_coverage),
+        triageProgress: normalizeTriageProgress(source.triage_progress),
         vulnerabilities: vulnerabilities,
         tracker: tracker
     };

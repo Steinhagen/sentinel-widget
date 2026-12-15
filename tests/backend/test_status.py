@@ -240,6 +240,32 @@ class PreReleaseVersionTests(unittest.TestCase):
         self.assertFalse(STATUS._version_in_range("1.8.2", "<= 1.8.2rc1"))
 
 
+class TrackerProgressTests(unittest.TestCase):
+    def test_progress_carries_phase_start_times(self):
+        item = {
+            "id": "CVE-2026-0001",
+            "package": "jq",
+            "version": "1.8.2",
+        }
+        tracker = STATUS.annotate_tracker(
+            [item],
+            {"CVE-2026-0001": {"found": False}},
+            False,
+            progress={
+                "phase": "packages",
+                "started_at_epoch": 100,
+                "phase_started_at_epoch": 120,
+                "total_packages": 4,
+                "packages_checked": 2,
+            },
+        )
+        self.assertEqual(tracker["phase"], "packages")
+        self.assertEqual(tracker["started_at_epoch"], 100)
+        self.assertEqual(tracker["phase_started_at_epoch"], 120)
+        self.assertEqual(tracker["total_packages"], 4)
+        self.assertEqual(tracker["packages_checked"], 2)
+
+
 class FixPassTests(unittest.TestCase):
     def test_fix_fields_survive_a_tracker_miss(self):
         fix_branches = [

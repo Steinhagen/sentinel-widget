@@ -50,6 +50,17 @@ test("progress follows the active phase", () => {
     assert.equal(progress.busy, true);
     assert.equal(progress.complete, false);
 
+    const timed = progressOf({
+        phase: "packages",
+        started_at_epoch: 100,
+        phase_started_at_epoch: 120,
+        total_packages: 8,
+        packages_checked: 6,
+        complete: false
+    });
+    assert.equal(timed.startedAtEpoch, 100);
+    assert.equal(timed.phaseStartedAtEpoch, 120);
+
     const done = progressOf(v7.tracker);
     assert.equal(done.phase, "done");
     assert.equal(done.total, 14);

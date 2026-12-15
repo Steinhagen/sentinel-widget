@@ -36,6 +36,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The running scan now reports its actual phase instead of a generic
+  “triaging” message. The header shows a step counter, phase counts, percent
+  and an estimated time remaining; tracker phases no longer appear as triage
+  while the tracker pass is still running. The triage tool publishes
+  `triage_progress` counts while it fetches CVE records, tracker phases record
+  start times, and the applet refreshes every few seconds while tracker or
+  triage work is active. The scanner phase shows elapsed time and explains that
+  the scanner only writes its report when it finishes.
 - Triage no longer confirms the Hackage `tar` library against GNU Tar CVEs.
   A known language-package collision (`tar` 0.7.2.0 vs GNU Tar through 1.35)
   is suppressed instead of passing the version gate merely because the names
@@ -52,6 +60,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   otherwise `version-not-affected`) instead of confirmed. The backend version
   comparison understands the same constraint and reports the jq 1.8.2 branch as
   fixed.
+- The new comparison-operator range parsing also exposed same-name packages
+  from other ecosystems. Triage now suppresses C/C++ `snappy` against KnpLabs'
+  PHP `snappy` (CVE-2023-28115, CVE-2023-41330), C `zlib` and the Haskell
+  `zlib` binding against the Ruby `zlib` gem (CVE-2026-27820), Haskell
+  `filelock` against Python `filelock`, Haskell `regex` against the Rust
+  `regex` crate, and the Go toolchain `go` against the ecies Go module.
+  Collision entries can now allow or exclude ecosystems, Ruby ecosystems are
+  detected, and controls ensure the real package from the affected ecosystem
+  is still checked.
 - A patch available only in master or staging no longer makes triage hide the
   finding. `tracker-unaffected` now only applies to legacy master verdicts
   without branch fix state; `taglib_1` stays confirmed while the fix is still

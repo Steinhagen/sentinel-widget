@@ -189,6 +189,25 @@ const jqFinding = {
     },
 };
 
+/** A one-product, one-range CVE record for collision tests. */
+function simpleCve(id, vendor, product, version) {
+    return parseCve({
+        cveMetadata: { cveId: id },
+        containers: {
+            cna: {
+                affected: [{
+                    vendor: vendor,
+                    product: product,
+                    versions: [{
+                        version: version,
+                        status: "affected",
+                    }],
+                }],
+            },
+        },
+    });
+}
+
 const puppetBoltCve = parseCve({
     cveMetadata: { cveId: "CVE-2023-5214" },
     containers: {
@@ -838,6 +857,9 @@ test("package ecosystem comes from the origin names", () => {
     assert.equal(packageEcosystem({
         origins: { introduced_by: ["drupal-diff-1.0.0"] },
     }), "php");
+    assert.equal(packageEcosystem({
+        origins: { introduced_by: ["ruby-3.3.0"] },
+    }), "ruby");
     assert.equal(packageEcosystem({}), "");
 });
 
@@ -940,6 +962,122 @@ test("Plotly Dash itself is still checked against Plotly Dash CVEs", () => {
     const result = verdictFor(plotlyDashFinding, plotlyDashCve);
     assert.equal(result.verdict, "confirmed");
     assert.deepEqual(result.reasons, ["version-in-range"]);
+});
+
+test("known same-name packages from other ecosystems are suppressed", () => {
+    const origins = {
+        qemu: { introduced_by: ["qemu-11.1.2"] },
+        crossover: { introduced_by: ["crossover-26.3.0"] },
+        haskell: { introduced_by: ["haskell-language-server-2.15.0.0"] },
+        go: { introduced_by: ["go-1.27.4"] },
+    };
+    const cases = [
+        {
+            name: "C++ snappy vs KnpLabs PHP snappy",
+            finding: { id: "CVE-2023-28115", package: "snappy", version: "1.2.2", origins: origins.qemu },
+            cve: simpleCve("CVE-2023-28115", "KnpLabs", "snappy", "< 1.4.2"),
+        },
+        {
+            name: "C++ snappy vs KnpLabs PHP snappy (second CVE)",
+            finding: { id: "CVE-2023-41330", package: "snappy", version: "1.2.2", origins: origins.qemu },
+            cve: simpleCve("CVE-2023-41330", "KnpLabs", "snappy", "< 1.4.3"),
+        },
+        {
+            name: "C zlib vs Ruby zlib gem",
+            finding: { id: "CVE-2026-27820", package: "zlib", version: "1.4", origins: origins.crossover },
+            cve: simpleCve("CVE-2026-27820", "ruby", "zlib", "< 3.0.1"),
+        },
+        {
+            name: "Haskell zlib binding vs Ruby zlib gem",
+            finding: { id: "CVE-2026-27820", package: "zlib", version: "0.7.1.1", origins: origins.haskell },
+            cve: simpleCve("CVE-2026-27820", "ruby", "zlib", "< 3.0.1"),
+        },
+        {
+            name: "Haskell filelock vs Python filelock",
+            finding: { id: "CVE-2025-68146", package: "filelock", version: "0.1.1.9", origins: origins.haskell },
+            cve: simpleCve("CVE-2025-68146", "tox-dev", "filelock", "< 3.20.1"),
+        },
+        {
+            name: "Haskell filelock vs Python filelock (second CVE)",
+            finding: { id: "CVE-2026-22701", package: "filelock", version: "0.1.1.9", origins: origins.haskell },
+            cve: simpleCve("CVE-2026-22701", "tox-dev", "filelock", "< 3.20.3"),
+        },
+        {
+            name: "Haskell regex vs Rust regex",
+            finding: { id: "CVE-2022-24713", package: "regex", version: "1.1.0.2", origins: origins.haskell },
+            cve: simpleCve("CVE-2022-24713", "rust-lang", "regex", "< 1.5.5"),
+        },
+        {
+            name: "Go toolchain vs ecies Go module",
+            finding: { id: "CVE-2023-49292", package: "go", version: "1.27.4", origins: origins.go },
+            cve: simpleCve("CVE-2023-49292", "ecies", "go", "< 2.0.8"),
+        },
+    ];
+    for (const item of cases) {
+        const result = verdictFor(item.finding, item.cve);
+        assert.equal(result.verdict, "suppressed", item.name);
+        assert.deepEqual(result.reasons, ["identity-mismatch"], item.name);
+    }
+});
+
+test("the package from the CVE's ecosystem is still checked", () => {
+    const cases = [
+        {
+            name: "PHP KnpLabs snappy",
+            finding: {
+                id: "CVE-2023-28115",
+                package: "snappy",
+                version: "1.4.1",
+                origins: { introduced_by: ["php-8.3.14"] },
+            },
+            cve: simpleCve("CVE-2023-28115", "KnpLabs", "snappy", "< 1.4.2"),
+        },
+        {
+            name: "Ruby zlib gem",
+            finding: {
+                id: "CVE-2026-27820",
+                package: "zlib",
+                version: "3.0.0",
+                origins: { introduced_by: ["ruby-3.3.0"] },
+            },
+            cve: simpleCve("CVE-2026-27820", "ruby", "zlib", "< 3.0.1"),
+        },
+        {
+            name: "Python filelock",
+            finding: {
+                id: "CVE-2025-68146",
+                package: "filelock",
+                version: "3.20.0",
+                origins: { introduced_by: ["python3.14-filelock-3.20.0"] },
+            },
+            cve: simpleCve("CVE-2025-68146", "tox-dev", "filelock", "< 3.20.1"),
+        },
+        {
+            name: "Rust regex",
+            finding: {
+                id: "CVE-2022-24713",
+                package: "regex",
+                version: "1.5.4",
+                origins: {},
+            },
+            cve: simpleCve("CVE-2022-24713", "rust-lang", "regex", "< 1.5.5"),
+        },
+        {
+            name: "Go toolchain",
+            finding: {
+                id: "CVE-2099-0001",
+                package: "go",
+                version: "1.27.4",
+                origins: { introduced_by: ["go-1.27.4"] },
+            },
+            cve: simpleCve("CVE-2099-0001", "golang", "go", "< 1.28"),
+        },
+    ];
+    for (const item of cases) {
+        const result = verdictFor(item.finding, item.cve);
+        assert.equal(result.verdict, "confirmed", item.name);
+        assert.deepEqual(result.reasons, ["version-in-range"], item.name);
+    }
 });
 
 test("jq 1.8.2 is not affected by a <= 1.8.2rc1 CVE", () => {

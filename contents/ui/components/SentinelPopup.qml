@@ -115,8 +115,10 @@ PlasmaExtras.Representation {
         scanning: root.store.scanning
         trackerBusy: root.store.trackerBusy
         triagePending: root.store.triagePending
-        serviceActive: root.store.serviceActive
         progress: root.store.progress
+        triageProgress: root.store.triageProgress
+        scanStartedAtMs: root.store.scanStartedAtMs
+        progressNow: root.store.progressNow
         trackerWarningText: root.labels.trackerWarningText(root.store, root.vm)
         labels: root.labels
         theme: root.theme

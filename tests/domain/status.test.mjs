@@ -53,6 +53,39 @@ test("triage coverage is normalized and fingerprinted", () => {
     }).triageCoverage, null);
 });
 
+test("triage progress is normalized while the pass runs", () => {
+    const report = normalizeReport({
+        ...clone(v7Raw),
+        triage_ready: false,
+        triage_progress: {
+            phase: "fetch",
+            total: 637,
+            done: 240,
+            resolved: 235,
+            failed: 5,
+            started_at_epoch: 100,
+            updated_at_epoch: 130,
+        },
+    });
+    assert.deepEqual(report.triageProgress, {
+        phase: "fetch",
+        total: 637,
+        done: 240,
+        resolved: 235,
+        failed: 5,
+        startedAtEpoch: 100,
+        updatedAtEpoch: 130,
+    });
+    assert.equal(report.triageReady, false);
+
+    // Older files and malformed counts degrade to null, not a crash.
+    assert.equal(normalizeReport(clone(v7Raw)).triageProgress, null);
+    assert.equal(normalizeReport({ triage_progress: "nope" }).triageProgress, null);
+    assert.equal(normalizeReport({
+        triage_progress: { total: "x", done: 1 },
+    }).triageProgress, null);
+});
+
 test("legacy top and fallback counts", () => {
     const result = parseStatusText(JSON.stringify(legacyRaw));
     assert.equal(result.ok, true);
