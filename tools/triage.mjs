@@ -178,6 +178,18 @@ const LIBRARY_BINDINGS = {
 };
 
 /**
+ * Independent language-ecosystem packages whose names collide with a C/GNU
+ * project. These are not bindings: the package implements the format itself,
+ * so a CVE whose vendor/product belongs to the other project does not
+ * describe it.
+ */
+const LANGUAGE_PACKAGE_COLLISIONS = {
+    haskell: {
+        tar: { vendor: "gnu", product: "tar" },
+    },
+};
+
+/**
  * Vendors whose CVE products are modules of a content management system. A
  * generic module name (`Diff`, `Token`, `Views`) can collide with a package
  * from a completely different ecosystem; see the identity rule in
@@ -537,6 +549,37 @@ export function packageEcosystem(finding) {
         }
     }
     return "";
+}
+
+/**
+ * The ecosystem with an optional test/integration resolver applied.
+ *
+ * @param {any} finding
+ * @param {{resolvePackageEcosystem?: (finding: any) => string}} [options]
+ * @returns {string}
+ */
+function ecosystemOf(finding, options = {}) {
+    try {
+        return String(options.resolvePackageEcosystem
+            ? (options.resolvePackageEcosystem(finding) ?? "")
+            : packageEcosystem(finding));
+    } catch (error) {
+        return "";
+    }
+}
+
+/** Whether this is a known language package colliding with a C/GNU project. */
+function languagePackageCollision(finding, product, options) {
+    const packageName = stringOf(finding?.package);
+    const collisions = LANGUAGE_PACKAGE_COLLISIONS[ecosystemOf(finding, options)];
+    const collision = collisions ? collisions[packageName] : null;
+    if (!collision) {
+        return false;
+    }
+    return tokens(product?.vendor || "").some((token) =>
+            tokenMatches(token, collision.vendor))
+        && tokens(product?.product || "").some((token) =>
+            tokenMatches(token, collision.product));
 }
 
 /**
@@ -931,10 +974,13 @@ export function verdictFor(finding, cve, options = {}) {
     );
 
     // 1. A rejected tracker match or an explicitly unaffected master verdict.
+    // A master-only fix does not clear the finding for this system: when
+    // branch fix data is present, let the fix state and channel decide below.
     if (tracker.status === "rejected") {
         return result("suppressed", ["tracker-rejected"]);
     }
-    if (!trackerConfirmed && tracker.master_status === "unaffected") {
+    if (!trackerConfirmed && tracker.master_status === "unaffected"
+            && !tracker.fix_state) {
         return result("suppressed", ["tracker-unaffected"]);
     }
 
@@ -992,6 +1038,13 @@ export function verdictFor(finding, cve, options = {}) {
         identity: best.relation,
     };
 
+    // 4b. A known language-ecosystem package can share a name with a C/GNU
+    // project without being that project or a binding to it. GNU Tar is the
+    // motivating case: Hackage tar 0.7.2.0 is not affected by GNU Tar CVEs.
+    if (languagePackageCollision(finding, best.product, options)) {
+        return result("suppressed", ["identity-mismatch"], identity);
+    }
+
     // 5. Identity gate. A tracker confirmation is a human/tracker decision
     // about identity, so it skips this gate; its version is checked below.
     if (!trackerConfirmed) {
@@ -1014,14 +1067,7 @@ export function verdictFor(finding, cve, options = {}) {
     // is provably unrelated; an unknown or PHP package stays for review.
     if (best.relation === "equal" && !best.vendorMatch
             && isCmsVendor(best.product.vendor)) {
-        let ecosystem = "";
-        try {
-            ecosystem = String(options.resolvePackageEcosystem
-                ? (options.resolvePackageEcosystem(finding) ?? "")
-                : packageEcosystem(finding));
-        } catch (error) {
-            ecosystem = "";
-        }
+        const ecosystem = ecosystemOf(finding, options);
         if (ecosystem.length > 0 && ecosystem !== "php") {
             return result("suppressed", ["ecosystem-mismatch"], identity);
         }

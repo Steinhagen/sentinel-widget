@@ -36,6 +36,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Triage no longer confirms the Hackage `tar` library against GNU Tar CVEs.
+  A known language-package collision (`tar` 0.7.2.0 vs GNU Tar through 1.35)
+  is suppressed instead of passing the version gate merely because the names
+  and ranges overlap.
+- A patch available only in master or staging no longer makes triage hide the
+  finding. `tracker-unaffected` now only applies to legacy master verdicts
+  without branch fix state; `taglib_1` stays confirmed while the fix is still
+  `in-master`.
 - The triage pass now downloads the CVE records it needs (`--fetch` in the
   tracker service, and the tool's default). Previously the service only used an
   empty cache, resolved 0 of the scan's CVEs, and every finding without a

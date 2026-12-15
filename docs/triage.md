@@ -27,8 +27,10 @@ can be reviewed and, later, adopted by the backend.
 
 ## What it checks
 
-1. **Human and tracker verdicts.** A rejected tracker suggestion or an
-   `unaffected` master verdict suppresses. A published or accepted issue
+1. **Human and tracker verdicts.** A rejected tracker suggestion suppresses.
+   A legacy `unaffected` master verdict suppresses only when no branch fix
+   state says the fix is still in master or staging; a master-only patch does
+   not clear the finding for the system channel. A published or accepted issue
    confirms the CVE's identity, but not the installed version: the pass still
    checks the tracker's channel fix and the CVE range (see below). A tracker
    fix that covers the installed version suppresses (`tracker-fixed`), and an
@@ -51,14 +53,20 @@ can be reviewed and, later, adopted by the backend.
    `Google`, …) describe components *inside* their product. Those CVEs are
    `unverified` rather than suppressed, because the product name says nothing
    about the component.
-6. **Language bindings.** Some packages are bindings to a C library (Hackage
+6. **Known language packages.** A pure package from a language ecosystem can
+   share a name with a C/GNU project. `LANGUAGE_PACKAGE_COLLISIONS` lists the
+   known identities (`haskell` `tar` vs `GNU` `Tar`). When the package
+   ecosystem is known and the CVE vendor/product matches a listed entry, the
+   finding is suppressed (`identity-mismatch`). These packages implement the
+   format themselves; they are not bindings to the C project.
+7. **Language bindings.** Some packages are bindings to a C library (Hackage
    `zlib`, for example). Their package version is not the C library version.
    When the CVE names the C library, the pass reads the library version the
    binding links against from the finding's store paths (`nix-store
    --references`) and compares that instead. It reports
    `binding-library-unaffected`, `binding-library-in-range`,
    `binding-version-unknown` or `binding-version-incomparable`.
-7. **CMS module names.** A generic module name (`Diff`, `Token`, `Views`) can
+8. **CMS module names.** A generic module name (`Diff`, `Token`, `Views`) can
    collide with a package from a different ecosystem. When the CVE vendor is a
    CMS (`Drupal`, `WordPress`, `Joomla`, `Moodle`, `TYPO3`, `SilverStripe`,
    `Craft CMS`, `Concrete CMS`), the product name matches exactly, and the
@@ -96,6 +104,7 @@ The tables in the tool are the maintenance points:
 | `PACKAGE_ALIASES` | Package names that mean the same software (`linux`/`kernel`, `libupnp`/`pupnp`) | A real CVE is suppressed because the names differ |
 | `DISTRIBUTIONS`, `PLATFORMS` | Vendors that ship components inside their own OS or platform | A distribution-scoped CVE is wrongly suppressed |
 | `LIBRARY_BINDINGS` | Language binding → C library, plus the ecosystem whose origins identify the binding | A binding package collides with a C library CVE |
+| `LANGUAGE_PACKAGE_COLLISIONS` | Pure language-ecosystem packages that share a name with a C/GNU project, plus the other project's vendor/product | A language package is confirmed against the C project |
 | `CMS_VENDORS` | Vendors that publish CMS modules | A CMS module name collides with an unrelated package |
 | `ECOSYSTEM_ORIGINS` | Origin-name patterns for Haskell, PHP, Python and Node | A package ecosystem cannot be inferred |
 
@@ -128,6 +137,18 @@ vendor/product; no table update is needed for that case.
   products are unrelated. An unknown ecosystem would stay `unverified`
   (`cms-module-cve`) for review.
 
+**CVE-2025-45582 — Hackage `tar` vs GNU Tar.**
+
+- Finding: `tar` 0.7.2.0, introduced by `haskell-language-server`; the origin
+  identifies it as the Hackage library.
+- CVE: GNU Tar through 1.35, vendor `GNU`, product `Tar`.
+- Rule: `LANGUAGE_PACKAGE_COLLISIONS`; Hackage `tar` is an independent
+  implementation, not GNU Tar or a binding to it.
+- Verdict: `suppressed` / `identity-mismatch`.
+- Why: the package version 0.7.2.0 is unrelated to GNU Tar's 1.x versions;
+  matching only the shared name and the `<1.35` range would be a false
+  positive.
+
 **CVE-2026-111497 — scanner flags a fixed brotli.**
 
 - Finding: `brotli` 1.2.1; the CVE affects 1.0.3–1.2.0 and is fixed in 1.2.1.
@@ -159,7 +180,7 @@ The applet maps these tokens to tooltip text in `Labels.qml`.
 | `version-not-affected` | suppressed | The installed version is outside every affected range |
 | `version-incomparable`, `no-version-range` | unverified | The version or range cannot be compared |
 | `version-conflict-with-tracker` | unverified | The tracker says master is affected but the installed version is outside the range |
-| `identity-mismatch` | suppressed | The CVE names a different product |
+| `identity-mismatch` | suppressed | The CVE names a different product or a known cross-ecosystem name collision |
 | `product-only-match`, `product-mismatch` | unverified | The name overlaps but the identity is not proven |
 | `vendor-scoped-cve` | unverified | The CVE belongs to a distribution or platform |
 | `binding-library-unaffected` | suppressed | The binding links a C library version outside the range |

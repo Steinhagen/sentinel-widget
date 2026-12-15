@@ -100,6 +100,61 @@ const haskellDiff = {
     },
 };
 
+/** CVE-2025-45582: GNU Tar through 1.35, not the Hackage tar library. */
+const gnuTarCve = parseCve({
+    cveMetadata: { cveId: "CVE-2025-45582" },
+    containers: {
+        cna: {
+            affected: [{
+                vendor: "GNU",
+                product: "Tar",
+                versions: [{
+                    version: "0",
+                    lessThanOrEqual: "1.35",
+                    status: "affected",
+                }],
+            }],
+        },
+    },
+});
+
+const haskellTar = {
+    id: "CVE-2025-45582",
+    package: "tar",
+    version: "0.7.2.0",
+    origins: {
+        introduced_by: ["haskell-language-server-2.15.0.0"],
+        chain: ["haskell-language-server-2.15.0.0", "tar-0.7.2.0"],
+    },
+};
+
+const gnuTarFinding = {
+    id: "CVE-2025-45582",
+    package: "gnutar",
+    version: "1.35",
+    origins: {
+        introduced_by: ["kio-extras-kf5-24.02.2"],
+        chain: ["kio-extras-kf5-24.02.2", "gnutar-1.35"],
+    },
+};
+
+const taglibCve = parseCve({
+    cveMetadata: { cveId: "CVE-2023-47466" },
+    containers: {
+        cna: {
+            affected: [{
+                vendor: "TagLib",
+                product: "TagLib",
+                versions: [{
+                    version: "0",
+                    lessThan: "2.0",
+                    status: "affected",
+                }],
+            }],
+        },
+    },
+});
+
 /** CVE-2026-111497: Google Brotli, affected through 1.2.0; 1.2.1 is fixed. */
 const brotliCve = parseCve({
     cveMetadata: { cveId: "CVE-2026-111497" },
@@ -664,6 +719,37 @@ test("an equal product name from a non-CMS vendor is unchanged", () => {
         version: "1.0.2",
         origins: { introduced_by: ["haskell-language-server-2.13.0.0"] },
     }, diffProjectCve);
+    assert.equal(result.verdict, "confirmed");
+    assert.deepEqual(result.reasons, ["version-in-range"]);
+});
+
+test("a Haskell tar package is not GNU Tar", () => {
+    const result = verdictFor(haskellTar, gnuTarCve);
+    assert.equal(result.verdict, "suppressed");
+    assert.deepEqual(result.reasons, ["identity-mismatch"]);
+    assert.equal(result.vendor, "GNU");
+    assert.equal(result.product, "Tar");
+});
+
+test("the GNU tar package is still checked against GNU Tar CVEs", () => {
+    const result = verdictFor(gnuTarFinding, gnuTarCve);
+    assert.equal(result.verdict, "confirmed");
+    assert.deepEqual(result.reasons, ["version-in-range"]);
+});
+
+test("a master-only patch does not suppress a finding still affecting the channel", () => {
+    const result = verdictFor({
+        id: "CVE-2023-47466",
+        package: "taglib",
+        version: "1.13.1",
+        tracker: {
+            found: false,
+            master_status: "unaffected",
+            fix_state: "in-master",
+            fix_branch: "master",
+            system_channel: "nixos-unstable",
+        },
+    }, taglibCve);
     assert.equal(result.verdict, "confirmed");
     assert.deepEqual(result.reasons, ["version-in-range"]);
 });
