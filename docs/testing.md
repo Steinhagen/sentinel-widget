@@ -129,6 +129,7 @@ commit a tracker token.
 | Fix/tracker rule | `fix.test.mjs` or `tracker.test.mjs`; one test per state |
 | Backend tracker matching | `tests/backend/test_status.py`; package attribute and channel-probe cases |
 | Nixpkgs attribute mapping | `tests/backend/test_status.py` for resolution/cache; `table.test.mjs`, `filters.test.mjs` and `status.test.mjs` for display; `tst_finding_row.qml` |
+| CVE patch/branch fix data | `tests/backend/test_status.py` for CVE ranges, fix references and the fix pass; `fix.test.mjs` for the tracker-less fix pill |
 | Filter/sort/group | `filters.test.mjs` / `table.test.mjs` |
 | Command/service | QML test with `FakeRunner`; exit code and timeout |
 | Scan lifecycle | QML test for start, adopt, finish, timeout, failure |

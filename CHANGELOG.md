@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   index; filters, search, grouping, copy and Nixpkgs search use the shown
   attribute. Tracker matching, triage and ignore lists keep the upstream
   package identity.
+- Patch-only fixes now appear for CVEs the Nixpkgs security tracker does not
+  cover. The post-triage fix pass reads the CVE record's affected ranges and
+  upstream fix references, probes the package file on master, staging, the
+  channels and release branches, and fills the existing fix fields. A
+  `taglib_1` finding can therefore show `master` while `nixos-unstable` is
+  still affected, even though the version remains 1.13.1.
 - Add a **Fără / Exclude** filter to the filter popup. It removes rows whose
   searchable text contains the term and composes with search, package, origin,
   severity and other filters; the active-filter bar shows a removable chip.

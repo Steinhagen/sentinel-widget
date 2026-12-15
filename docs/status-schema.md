@@ -154,7 +154,7 @@ consecutive nodes and a trailing version suffix are normalized for display.
 | `url` | string | Tracker page |
 | `master_status` | string | `unaffected`, `affected`, `unknown` |
 | `master_version` | string | Version on nixpkgs master |
-| `master_status_source` | string | e.g. `version` |
+| `master_status_source` | string | `tracker`, `version` or `patch` |
 | `master_range` | string | Affected range used for a version verdict |
 | `master_url` | string | nixpkgs source link |
 | `github_issue_url` | string/null | Fix/bump issue |
@@ -167,6 +167,11 @@ consecutive nodes and a trailing version suffix are normalized for display.
 | `system_known` | bool | Whether the channel version could be read |
 | `suggestion_packages` | array | Packages covered by the tracker suggestion |
 | `affected_products` | array | CVE affected-product records |
+
+A tracker object with `found: false` can still carry `fix_state` and
+`fix_branches`. The post-triage fix pass fills them from CVE List V5 references
+when the CVE references an upstream fix commit but the Nixpkgs security tracker
+has no suggestion for it. Tracker filters still see the finding as untracked.
 
 `fix_branches[]` entries:
 
@@ -181,7 +186,9 @@ consecutive nodes and a trailing version suffix are normalized for display.
 ```
 
 `kind` is `channel`, `branch`, `staging` or `release`; `state` is
-`unaffected`, `affected` or `unknown`.
+`unaffected`, `affected` or `unknown`. A branch row also has a `patched` bool:
+true when the package file carries the CVE's upstream fix commit even though
+the version stays the same.
 
 ## Top-level tracker progress
 

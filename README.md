@@ -40,7 +40,9 @@ the same revision, so the two cannot drift apart.
 - Romanian translation, with the gettext catalog shipped inside the package.
 - Panel badge can show the finding count, a dot, or nothing.
 - Links to the Nixpkgs security tracker and optional tracker API token.
-- Fix-in-progress tracking (`fixed`, `pending`, staging, etc.) from the backend.
+- Fix-in-progress tracking (`fixed`, `pending`, staging, etc.) from the backend,
+  including patch-only backports detected from CVE references when the Nixpkgs
+  tracker has no suggestion.
 
 ## Requirements
 

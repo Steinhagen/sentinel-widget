@@ -8,10 +8,10 @@ services:
   `/var/lib/sentinel/status.json` through `nix/backend/sentinel-status.py`. It
   starts from the applet’s **Scan now** button or the daily timer.
 - **`sentinel-tracker.service`** annotates the findings with the Nixpkgs
-  security tracker, then runs `tools/triage.mjs --embed`, which folds the
-  triage verdicts into the same `status.json`. It runs after every scan and on
-  its own 15-minute timer (to resume interrupted passes and refresh tracker
-  answers).
+  security tracker, runs `tools/triage.mjs --embed` to fold triage verdicts
+  into the same `status.json`, then runs the patch/fix pass for CVEs without a
+  tracker suggestion. It runs after every scan and on its own 15-minute timer
+  (to resume interrupted passes and refresh tracker answers).
 
 The applet reads `status.json` only. There is no third service and no second
 report file to keep in sync.
@@ -43,12 +43,15 @@ Options:
 
 | File | Written by | Purpose |
 | --- | --- | --- |
-| `/var/lib/sentinel/status.json` | scan, then tracker/triage | findings, tracker annotations and triage verdicts |
+| `/var/lib/sentinel/status.json` | scan, tracker, triage, fix | findings, tracker annotations, triage verdicts and branch fixes |
 | `/var/lib/sentinel/report.csv` | scan | raw scanner report |
 | `/var/lib/sentinel/evidence.json` | scan | component evidence for the origin chains |
-| `/var/lib/sentinel/last.log` | scan, tracker, triage | append-only log |
+| `/var/lib/sentinel/last.log` | scan, tracker, triage, fix | append-only log |
 | `/var/lib/sentinel/tracker-token` | operator (optional) | root-readable tracker token |
 | `/var/lib/sentinel/triage-ignore.json` | operator (optional) | CVE + package dismissals |
+| `/var/cache/sentinel/nixpkgs-attrs-v2-<rev>.json` | report/fix | Nixpkgs attribute and package-file index |
+| `/var/cache/sentinel/triage-cache/` | triage/fix | CVE List V5 records |
+| `/var/cache/sentinel/tracker-cache.json` | tracker/fix | tracker suggestions, channels and branch probes |
 
 The applet starts the scan with `systemctl start --no-block sentinel.service`;
 the module’s polkit rule allows `wheel` users to do that without a password
@@ -64,9 +67,10 @@ belongs to the default package even though that version is not affected.
 
 After a scan the backend evaluates the scanned Nixpkgs revision once into a
 small `(pname, version) -> attribute` index and stores it under
-`/var/cache/sentinel/nixpkgs-attrs-<rev>.json`. It only forces top-level
+`/var/cache/sentinel/nixpkgs-attrs-v2-<rev>.json`. It only forces top-level
 attributes that carry a `_<version>` suffix, plus their plain counterparts, so
-it stays cheap. Findings whose attribute differs from the pname get a
+it stays cheap. It also records each attribute's Nixpkgs package file from
+`meta.position`. Findings whose attribute differs from the pname get a
 `package_attribute` field; for example `taglib` 1.13.1 becomes `taglib_1`.
 The applet displays that field (and falls back to a tracker-matched attribute
 for nested packages such as `python313Packages.foo`). The original `package`
@@ -76,6 +80,31 @@ The service passes the Nixpkgs revision and the Nix binary. If the revision
 cannot be fetched or evaluated, the scan still succeeds and rows keep showing
 the pname. Set `SENTINEL_NIXPKGS_SOURCE` to an already unpacked Nixpkgs tree
 to avoid fetching it.
+
+## Patch-based fixes
+
+The Nixpkgs security tracker supplies a fix commit hash for most findings, and
+the branch pass marks a ref unaffected when its package file contains that
+hash. Some CVEs have no tracker suggestion at all. CVE List V5 records still
+usually link the upstream fix commit in their references. The triage pass
+already caches those records; a final `fix` pass reads them after triage.
+
+For findings whose tracker entry is `found: false`, the fix pass:
+
+- turns the CVE's affected ranges into the backend's range constraints;
+- extracts GitHub commit URLs from the CVE references as fix hashes;
+- finds the package file from the attribute index (or a by-name fallback);
+- probes `master`, `staging-next`, `staging`, the known channels and release
+  branches for that file and its commit hashes;
+- writes the same `fix_state`, `fix_branch`, `fix_branches`, `master_status`
+  and related fields the applet already renders.
+
+A branch at the same version becomes `unaffected` when its package file
+carries the upstream fix hash. This is how a patch backport can be shown as
+`master` even though `taglib_1` stays at 1.13.1 and the channel has not picked
+it up yet. The tracker state remains `found: false`; the fix fields are
+supplementary. If a CVE record is absent, has no affected ranges and no fix
+references, the finding keeps its previous state.
 
 ## Tracker package attributes
 

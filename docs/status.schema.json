@@ -115,6 +115,7 @@
         "version": { "type": "string" },
         "kind": { "enum": ["channel", "branch", "staging", "release"] },
         "state": { "enum": ["unaffected", "affected", "unknown"] },
+        "patched": { "type": "boolean" },
         "url": { "type": "string" }
       },
       "additionalProperties": true

@@ -1238,7 +1238,7 @@ the repository.
 | Schema | v7, legacy, corrupt, missing file, permission error, future schema version, missing optional fields, string vs numeric severity |
 | Timestamps | epoch, ISO with offset, legacy `%Y-%m-%d %H:%M %Z`, missing, invalid |
 | Severity | boundaries 0/4/7/9, null, non-numeric, formatting to one decimal |
-| Fix | every `fix_state`, every branch `kind`/`state`, fixed on another channel, system channel empty/unstable/stable, `system_known:false`, legacy master fallback, no rows, `issue-open`, URL fallback |
+| Fix | every `fix_state`, every branch `kind`/`state`, patch-only branch rows, tracker-less fix data, fixed on another channel, system channel empty/unstable/stable, `system_known:false`, legacy master fallback, no rows, `issue-open`, URL fallback |
 | Tracker | found/missing/unknown/none, on-demand checked map, each filter, each progress phase, totals/done, auth/throttle/failure, stale progress |
 | Origins | empty, single, multiple, duplicate chain nodes, version suffix, chain equals package, >1 chains, group key, count |
 | Filters | search each field, trim/case, combined, severity+fix+tracker, package/origin/CVE, active flag, counts |

@@ -94,6 +94,30 @@ test("missing tracker data does not invent a fix", () => {
     assert.equal(missing.url, "");
 });
 
+test("a CVE outside the tracker can still carry branch fix data", () => {
+    const finding = {
+        package: "taglib",
+        version: "1.13.1",
+        tracker: {
+            found: false,
+            fix_state: "in-master",
+            fix_branch: "master",
+            system_known: true,
+            master_status: "unaffected",
+            fix_branches: [
+                { name: "nixos-unstable", version: "1.13.1", state: "affected" },
+                { name: "master", version: "1.13.1", state: "unaffected", patched: true }
+            ]
+        }
+    };
+    const fix = classify(finding, channel);
+    assert.equal(fix.state, "in-master");
+    assert.equal(fix.labelKey, "master");
+    assert.equal(fix.bucket, "progress");
+    assert.equal(masterStatusOf(finding), "unaffected");
+    assert.equal(fix.rows.length, 2);
+});
+
 test("stable channels ask for a backport", () => {
     const inMaster = {
         package: "ffmpeg",

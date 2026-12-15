@@ -161,6 +161,12 @@ PACKAGE_ATTR_SOURCE = os.environ.get(
     "SENTINEL_NIXPKGS_SOURCE", ""
 ).strip()
 PACKAGE_ATTR_TIMEOUT = 300
+# The triage pass already downloads CVE List V5 records into this cache. The
+# fix pass reads the references and affected ranges from the same files
+# instead of asking NVD or the tracker for a second copy.
+CVE_CACHE_DIR = os.environ.get(
+    "SENTINEL_CVE_CACHE", "/var/cache/sentinel/triage-cache"
+).strip()
 STAGING_BRANCHES = ("staging-next", "staging")
 # How long a probed ref (branch head or channel revision) is trusted. Staging
 # moves slowly (one cycle is weeks); a channel pointer is re-resolved more
@@ -171,6 +177,17 @@ PROBE_TIMEOUT = 15
 PROBE_WORKERS = 4
 
 CVE_RE = re.compile(r"CVE-\d{4}-\d+")
+FIX_FIELDS = (
+    "fix_state", "fix_branch", "fix_version", "fix_url", "fix_branches",
+    "system_channel", "system_known", "master_status", "master_version",
+    "master_status_source", "master_range", "master_url",
+)
+CVE_RECORD_RE = re.compile(r"^CVE-(\d{4})-(\d{4,})$")
+# CVE records link to upstream fix commits in several URL shapes. Only full
+# commit ids are useful: the package probes extract full 40-character hashes.
+GITHUB_COMMIT_URL_RE = re.compile(
+    r"https?://github\.com/[^/\s]+/[^/\s]+/commits?/([0-9a-fA-F]{40})"
+)
 # The tracker's src_position is a GitHub blob permalink; keep the repo path so
 # the same file can be fetched from another branch.
 COMMIT_HASH_RE = re.compile(r"\b[0-9a-fA-F]{40}\b")
@@ -363,18 +380,47 @@ def _clean_package_attr_index(data):
     return index
 
 
-def load_package_attrs(path):
+def _clean_package_paths(data):
+    """Keep only attribute-path mappings that look like Nixpkgs-relative files."""
+    if not isinstance(data, dict):
+        return {}
+    paths = {}
+    for attr, path in data.items():
+        if not isinstance(attr, str) or not attr:
+            continue
+        if not isinstance(path, str) or not path or path.startswith("/"):
+            continue
+        paths[attr] = path
+    return paths
+
+
+def _clean_package_index(data):
+    """Accept the current {packages, paths} shape and the old flat shape."""
+    if not isinstance(data, dict):
+        return {}
+    if "packages" in data or "paths" in data:
+        packages = _clean_package_attr_index(data.get("packages"))
+        paths = _clean_package_paths(data.get("paths"))
+    else:
+        packages = _clean_package_attr_index(data)
+        paths = {}
+    if not packages:
+        return {}
+    return {"packages": packages, "paths": paths}
+
+
+def load_package_index(path):
     try:
         with open(path) as handle:
             data = json.load(handle)
     except (OSError, ValueError):
         return None
-    index = _clean_package_attr_index(data)
+    index = _clean_package_index(data)
     return index or None
 
 
-def build_package_attrs(rev):
-    """Evaluate one Nixpkgs revision into pname/version -> attribute names."""
+def build_package_index(rev):
+    """Evaluate one Nixpkgs revision into attributes and package file paths."""
     if not GIT_REVISION_RE.match(rev) or not os.path.isfile(PACKAGE_ATTR_HELPER):
         return None
     command = [
@@ -412,24 +458,26 @@ def build_package_attrs(rev):
             file=sys.stderr,
         )
         return None
-    index = _clean_package_attr_index(data)
+    index = _clean_package_index(data)
     return index or None
 
 
-def package_attrs_for_revision(rev):
-    """The cached attribute index for the scanned system's Nixpkgs revision."""
+def package_index_for_revision(rev):
+    """The cached attribute/file index for the scanned Nixpkgs revision."""
     if not GIT_REVISION_RE.match(rev):
         return {}
-    path = os.path.join(CACHE_DIR, "nixpkgs-attrs-%s.json" % rev) if CACHE_DIR else ""
+    path = ""
+    if CACHE_DIR:
+        path = os.path.join(CACHE_DIR, "nixpkgs-attrs-v2-%s.json" % rev)
     if path:
-        cached = load_package_attrs(path)
+        cached = load_package_index(path)
         if cached:
             return cached
     print(
         "INFO     Package attributes: reading Nixpkgs %s" % rev[:7],
         file=sys.stderr,
     )
-    index = build_package_attrs(rev)
+    index = build_package_index(rev)
     if not index:
         return {}
     if path:
@@ -446,6 +494,12 @@ def package_attrs_for_revision(rev):
                 file=sys.stderr,
             )
     return index
+
+
+def package_attrs_for_revision(rev):
+    """Backward-compatible view: only the pname/version -> attribute mapping."""
+    index = package_index_for_revision(rev)
+    return index.get("packages", {}) if index else {}
 
 
 def _attr_matches_version(attr, package, version):
@@ -531,6 +585,162 @@ def annotate_package_attributes_for_report(vulnerabilities):
             file=sys.stderr,
         )
     return annotated
+
+
+def cve_record_relative_path(cve_id):
+    """CVE List V5 path such as cves/2023/47xxx/CVE-2024-47466.json."""
+    match = CVE_RECORD_RE.fullmatch(str(cve_id or ""))
+    if not match:
+        return ""
+    year, number = match.group(1), match.group(2)
+    bucket = number[:max(0, len(number) - 3)] + "xxx"
+    return "cves/%s/%s/%s.json" % (year, bucket, cve_id)
+
+
+def load_cve_record(cve_id):
+    """Read a CVE record from the cache the triage pass already fills."""
+    relative = cve_record_relative_path(cve_id)
+    if not relative or not CVE_CACHE_DIR:
+        return None
+    try:
+        with open(os.path.join(CVE_CACHE_DIR, relative)) as handle:
+            record = json.load(handle)
+    except (OSError, ValueError):
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def _cve_text(value):
+    text = str(value or "").strip()
+    if not text or text.lower() in ("n/a", "unknown", "*", "-"):
+        return ""
+    return text
+
+
+def _cve_containers(record):
+    containers = record.get("containers") if isinstance(record, dict) else None
+    if not isinstance(containers, dict):
+        return []
+    result = []
+    if isinstance(containers.get("cna"), dict):
+        result.append(containers["cna"])
+    for container in containers.get("adp") or []:
+        if isinstance(container, dict):
+            result.append(container)
+    return result
+
+
+def cve_fix_hashes(record):
+    """Upstream commit ids the CVE references call a fix."""
+    hashes = set()
+    for container in _cve_containers(record):
+        for reference in container.get("references") or []:
+            if not isinstance(reference, dict):
+                continue
+            url = str(reference.get("url") or "")
+            match = GITHUB_COMMIT_URL_RE.search(url)
+            if match:
+                hashes.add(match.group(1).lower())
+    return sorted(hashes)
+
+
+def _cve_constraint(entry):
+    """One CVE List version entry as a backend range constraint."""
+    if not isinstance(entry, dict):
+        return ""
+    start = _cve_text(entry.get("versionStartIncluding"))
+    start_excluding = _cve_text(entry.get("versionStartExcluding"))
+    end = _cve_text(entry.get("lessThan"))
+    end_including = _cve_text(entry.get("lessThanOrEqual"))
+    version = _cve_text(entry.get("version"))
+    parts = []
+    if start:
+        parts.append(">=" + start)
+    elif start_excluding:
+        parts.append(">" + start_excluding)
+    elif version and (end or end_including):
+        # CVE 5.0 pairs `version` with lessThan/lessThanOrEqual; it is the
+        # start of the range, not a single affected version.
+        parts.append(">=" + version)
+    if not parts and version:
+        parts.append("==" + version)
+    if end:
+        parts.append("<" + end)
+    elif end_including:
+        parts.append("<=" + end_including)
+    return ",".join(parts)
+
+
+def cve_affected_products(record):
+    """Turn CVE List V5 affected entries into the tracker's shape."""
+    products = []
+    for container in _cve_containers(record):
+        for affected in container.get("affected") or []:
+            if not isinstance(affected, dict):
+                continue
+            product = _cve_text(affected.get("product"))
+            vendor = _cve_text(affected.get("vendor"))
+            name = product or vendor
+            if not name:
+                continue
+            constraints = []
+            for version in affected.get("versions") or []:
+                if not isinstance(version, dict):
+                    continue
+                status = str(version.get("status") or "").lower()
+                if status and status != "affected":
+                    continue
+                constraint = _cve_constraint(version)
+                if constraint and constraint not in constraints:
+                    constraints.append(constraint)
+            if constraints:
+                products.append({
+                    "name": name,
+                    "version_constraints": [
+                        ["affected", constraint] for constraint in constraints
+                    ],
+                })
+    return products
+
+
+def fallback_affected_products(record, package):
+    """CVE ranges plus the upstream fix commits as tracker-style constraints."""
+    products = cve_affected_products(record)
+    hashes = cve_fix_hashes(record)
+    if not hashes:
+        return products
+    if not products:
+        products.append({
+            "name": str(package or ""),
+            "version_constraints": [],
+        })
+    for product in products:
+        for fix_hash in hashes:
+            constraint = ["unaffected", "==" + fix_hash]
+            if constraint not in product["version_constraints"]:
+                product["version_constraints"].append(constraint)
+    return products
+
+
+def package_path_for_attribute(index, attribute):
+    if not isinstance(index, dict) or not attribute:
+        return ""
+    paths = index.get("paths")
+    if not isinstance(paths, dict):
+        return ""
+    path = paths.get(attribute)
+    if not isinstance(path, str) or not path or path.startswith("/"):
+        return ""
+    return path
+
+
+def by_name_package_path(attribute):
+    """Best-effort lookup when the attribute index has no path entry."""
+    if not attribute or not re.fullmatch(r"[A-Za-z0-9_+.-]+", attribute):
+        return ""
+    if len(attribute) < 2:
+        return ""
+    return "pkgs/by-name/%s/%s/package.nix" % (attribute[:2], attribute)
 
 
 def load_tracker_cache(path):
@@ -984,7 +1194,11 @@ def constraints_for_version(products, package, version):
         if bound_line is not None:
             candidates.append((bound_line, constraint))
     if not candidates:
-        return []
+        # A single range is not ambiguous. CVE records often use one broad
+        # range such as <2.0 against a 1.x package; the next major line being
+        # absent here means the range still applies, not that the status is
+        # unknown.
+        return constraints if len(constraints) == 1 else []
 
     below = [entry for entry in candidates if entry[0] <= line]
     selected_line = (max(entry[0] for entry in below) if below
@@ -1613,7 +1827,9 @@ def annotate_tracker(vulnerabilities, entries, complete, fetched=0, failures=0,
     issues = issues or {}
     progress = progress or {}
     probed = probed or {}
+    previous = {}
     for item in vulnerabilities:
+        previous[id(item)] = item.get("tracker")
         item.pop("tracker", None)
 
     cves = {
@@ -1662,7 +1878,16 @@ def annotate_tracker(vulnerabilities, entries, complete, fetched=0, failures=0,
         summary["available"] = True
         if not entry.get("found"):
             # The tracker answered, but has no CVE-to-derivation linkage for it.
-            item["tracker"] = {"found": False}
+            # Keep the patch-based fix data from the last fix pass until it is
+            # recomputed; otherwise tracker progress writes would make the fix
+            # pill flicker back to "unknown".
+            previous_tracker = previous.get(id(item))
+            tracker = {"found": False}
+            if isinstance(previous_tracker, dict):
+                for field in FIX_FIELDS:
+                    if field in previous_tracker:
+                        tracker[field] = previous_tracker[field]
+            item["tracker"] = tracker
             summary["missing"] += 1
             continue
         status = entry.get("status")
@@ -2443,6 +2668,290 @@ def tracker_mode(status_path, cache_path):
     return 0
 
 
+def attach_fallback_fix(item, products, path, probed, system_channel, releases):
+    """Give a tracker-less finding the same fix fields the UI already reads."""
+    readings = probed.get(path) if isinstance(probed, dict) else None
+    readings = readings if isinstance(readings, dict) else {}
+    master = readings.get("master") if isinstance(readings.get("master"), dict) else {}
+    src_position = "https://github.com/NixOS/nixpkgs/blob/%s/%s" % (
+        "0" * 40, path
+    )
+    branches = {
+        "master": {
+            "version": master.get("version") or "",
+            "src_position": src_position,
+        },
+    }
+    for name in releases:
+        reading = readings.get(name) if isinstance(readings.get(name), dict) else {}
+        branches[name] = {
+            "version": reading.get("version") or "",
+            "src_position": src_position,
+        }
+
+    entry = {"affected_products": products}
+    fix = fix_in_progress(
+        entry, item, branches, probed, None, system_channel
+    )
+    master_row = next(
+        (row for row in fix["fix_branches"] if row["name"] == "master"), None
+    )
+    constraints = product_constraints(products, item.get("package") or "")
+    if master_row and master_row.get("patched"):
+        master_source = "patch"
+        master_range = None
+    elif master_row and master_row.get("state") in ("affected", "unaffected"):
+        master_source = "version"
+        master_range = ", ".join(constraints) if constraints else None
+    else:
+        master_source = None
+        master_range = None
+
+    tracker = dict(item.get("tracker") or {})
+    tracker.setdefault("found", False)
+    tracker.update({
+        "fix_state": fix["fix_state"],
+        "fix_branch": fix["fix_branch"],
+        "fix_version": fix["fix_version"],
+        "fix_url": fix["fix_url"],
+        "fix_branches": fix["fix_branches"],
+        "system_channel": fix["system_channel"],
+        "system_known": fix["system_known"],
+        "master_status": master_row.get("state") if master_row else None,
+        "master_version": master_row.get("version") if master_row else None,
+        "master_status_source": master_source,
+        "master_range": master_range,
+        "master_url": master_row.get("url") if master_row else None,
+    })
+    item["tracker"] = tracker
+    return fix
+
+
+def fix_mode(status_path, cache_path):
+    """Add branch fix state for CVEs the Nixpkgs tracker has no suggestion for.
+
+    The tracker suggestion carries the fix commit hash for tracked findings,
+    while CVE List V5 references carry the upstream fix commit for the rest.
+    The triage pass has already cached those records; this pass reads them,
+    probes the package file on master/staging/channels and writes the same
+    fix_state/fix_branches fields the applet already renders.
+    """
+    status = load_status(status_path)
+    if status is None:
+        print("WARN     Fix pass: cannot read %s" % status_path, file=sys.stderr)
+        return 1
+    base_stamp = status_stamp(status)
+    vulnerabilities = status.get("vulnerabilities") or []
+    revision = SYSTEM_NIXPKGS_REV
+    if not GIT_REVISION_RE.match(revision):
+        revision = str((status.get("source") or {}).get("rev") or "")
+    index = package_index_for_revision(revision)
+    if not index:
+        print(
+            "WARN     Fix pass: no package attribute index for %s"
+            % (revision[:7] or "unknown revision"),
+            file=sys.stderr,
+        )
+        return 0
+
+    cache = load_tracker_cache(cache_path)
+    channels = cache.get("channels")
+    if not isinstance(channels, dict):
+        channels = {}
+        cache["channels"] = channels
+    fallback = cache.get("fallback_branches")
+    if not isinstance(fallback, dict):
+        fallback = {}
+        cache["fallback_branches"] = fallback
+
+    records = {}
+    candidates = []
+    needed_paths = set()
+    for item in vulnerabilities:
+        tracker = item.get("tracker")
+        if not isinstance(tracker, dict) or tracker.get("found") is not False:
+            continue
+        cve = str(item.get("id") or "")
+        if cve not in records:
+            records[cve] = load_cve_record(cve)
+        record = records.get(cve)
+        if not record:
+            continue
+        products = fallback_affected_products(record, item.get("package"))
+        if not products:
+            continue
+        attribute = str(item.get("package_attribute") or item.get("package") or "")
+        path = package_path_for_attribute(index, attribute)
+        path = path or by_name_package_path(attribute)
+        if not path:
+            continue
+        candidates.append((item, products, path))
+        needed_paths.add(path)
+    if not candidates:
+        return 0
+
+    system_channel = str((status.get("tracker") or {}).get("system_channel") or "")
+    source_ref = str((status.get("source") or {}).get("ref") or "")
+    if not system_channel and CHANNEL_RE.fullmatch(source_ref):
+        system_channel = source_ref
+    if not system_channel and SYSTEM_CHANNEL and CHANNEL_RE.fullmatch(SYSTEM_CHANNEL):
+        system_channel = SYSTEM_CHANNEL
+    if not system_channel:
+        system_channel = UNSTABLE_CHANNEL
+    channel_refs = {
+        channel for channel in channels
+        if isinstance(channel, str) and CHANNEL_RE.fullmatch(channel)
+    }
+    for channel in (system_channel, source_ref, UNSTABLE_CHANNEL):
+        if channel and CHANNEL_RE.fullmatch(channel):
+            channel_refs.add(channel)
+    channel_refs = sorted(channel_refs)
+    releases = sorted({
+        "release-" + channel[len("nixos-"):]
+        for channel in channel_refs
+        if channel.startswith("nixos-") and channel != UNSTABLE_CHANNEL
+    })
+
+    now = int(time.time())
+
+    def channel_info(name):
+        info = channels.get(name)
+        return info if isinstance(info, dict) else {}
+
+    stale_channels = [
+        channel for channel in channel_refs
+        if not channel_info(channel).get("rev")
+        or now - int(channel_info(channel).get("checked_at", 0)) > CHANNEL_TTL
+    ]
+    if stale_channels:
+        stop = threading.Event()
+        deadline = time.monotonic() + TRACKER_BUDGET
+        failed = 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            futures = {
+                pool.submit(fetch_channel_rev, channel, deadline, stop): channel
+                for channel in stale_channels
+            }
+            for future in concurrent.futures.as_completed(futures):
+                channel = futures[future]
+                try:
+                    revision_value, error = future.result()
+                except Exception:
+                    revision_value, error = None, "exception"
+                if revision_value:
+                    channels[channel] = {
+                        "rev": revision_value,
+                        "checked_at": now,
+                    }
+                elif error:
+                    failed += 1
+        save_tracker_cache(cache_path, cache)
+        if failed:
+            print(
+                "WARN     Fix pass: cannot resolve %d channel(s)" % failed,
+                file=sys.stderr,
+            )
+
+    targets = [("master", "master")]
+    targets += [(name, name) for name in STAGING_BRANCHES]
+    for channel in channel_refs:
+        revision_value = channel_info(channel).get("rev")
+        if revision_value:
+            targets.append((channel, revision_value))
+    targets += [(name, name) for name in releases]
+
+    jobs = []
+    for path in sorted(needed_paths):
+        info = fallback.get(path)
+        if not isinstance(info, dict):
+            info = {}
+            fallback[path] = info
+        for name, ref in targets:
+            cached = info.get(name)
+            if isinstance(cached, dict) and cached.get("checked_at"):
+                fresh = now - int(cached.get("checked_at", 0)) <= PROBE_TTL
+                if fresh and cached.get("ref") == ref:
+                    if cached.get("error"):
+                        continue
+                    if ("version" in cached and "line" in cached
+                            and "hashes" in cached):
+                        continue
+            jobs.append((path, name, ref))
+
+    if jobs:
+        print(
+            "INFO     Fix pass: checking %d package file(s) on %d ref(s)"
+            % (len({path for path, _name, _ref in jobs}),
+               len({name for _path, name, _ref in jobs})),
+            file=sys.stderr,
+        )
+        stop = threading.Event()
+        deadline = time.monotonic() + TRACKER_BUDGET
+        failed = 0
+        with concurrent.futures.ThreadPoolExecutor(
+            max_workers=PROBE_WORKERS
+        ) as pool:
+            futures = {
+                pool.submit(fetch_ref_version, path, ref, deadline, stop):
+                    (path, name, ref)
+                for path, name, ref in jobs
+            }
+            for future in concurrent.futures.as_completed(futures):
+                path, name, ref = futures[future]
+                try:
+                    version, line, hashes, error = future.result()
+                except Exception:
+                    version, line, hashes, error = None, None, [], "exception"
+                info = fallback.get(path)
+                if not isinstance(info, dict):
+                    info = {}
+                    fallback[path] = info
+                if version:
+                    info[name] = {
+                        "version": version,
+                        "ref": ref,
+                        "line": line,
+                        "hashes": hashes,
+                        "checked_at": now,
+                    }
+                elif error:
+                    info[name] = {
+                        "error": error,
+                        "ref": ref,
+                        "checked_at": now,
+                    }
+                    if error != "HTTP 404":
+                        failed += 1
+        save_tracker_cache(cache_path, cache)
+        if failed:
+            print(
+                "WARN     Fix pass: %d package probe(s) failed" % failed,
+                file=sys.stderr,
+            )
+
+    updated = 0
+    for item, products, path in candidates:
+        attach_fallback_fix(
+            item, products, path, fallback, system_channel, releases
+        )
+        updated += 1
+    if updated:
+        current = load_status(status_path)
+        if current is None or status_stamp(current) != base_stamp:
+            print(
+                "INFO     Fix pass: status.json changed during the check; "
+                "not overwriting it"
+            )
+            return 0
+        save_status(status_path, status)
+        print(
+            "INFO     Fix pass: checked %d finding(s) without a tracker suggestion"
+            % updated,
+            file=sys.stderr,
+        )
+    return 0
+
+
 def scan_error(log, rc):
     if rc == 0:
         return ""
@@ -2557,12 +3066,18 @@ def usage():
         "       sentinel-status.py tracker STATUS TRACKER_CACHE",
         file=sys.stderr,
     )
+    print(
+        "       sentinel-status.py fix STATUS TRACKER_CACHE",
+        file=sys.stderr,
+    )
 
 
 def main():
     args = sys.argv[1:]
     if len(args) == 3 and args[0] == "tracker":
         return tracker_mode(args[1], args[2])
+    if len(args) == 3 and args[0] == "fix":
+        return fix_mode(args[1], args[2])
     if len(args) == 2 and args[0] == "triage-failed":
         return triage_failed_mode(args[1])
     if len(args) == 6 and args[0] == "report":

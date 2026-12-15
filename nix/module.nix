@@ -43,6 +43,7 @@ let
     "SENTINEL_CACHE_DIR=${cacheDir}"
     "SENTINEL_NIX_INSTANTIATE=${pkgs.nix}/bin/nix-instantiate"
     "SENTINEL_PACKAGE_ATTR_HELPER=${./backend/package-attrs.nix}"
+    "SENTINEL_CVE_CACHE=${cacheDir}/triage-cache"
   ] ++ lib.optional (cfg.channel != null) "SENTINEL_SYSTEM_CHANNEL=${cfg.channel}"
     ++ lib.optional (appletConfig != null) "SENTINEL_APPLET_CONFIG=${appletConfig}";
 
@@ -89,6 +90,13 @@ let
       ${pkgs.python3}/bin/python3 ${./backend/sentinel-status.py} \
         triage-failed ${stateDir}/status.json >>"$log" 2>&1 || true
     fi
+
+    # The tracker suggestion does not cover every CVE. The triage pass has
+    # just refreshed the CVE records, so use their references to look for a
+    # patch on master/staging/channels as well.
+    ${pkgs.python3}/bin/python3 ${./backend/sentinel-status.py} \
+      fix ${stateDir}/status.json ${cacheDir}/tracker-cache.json >>"$log" 2>&1 \
+      || echo "WARN     fix pass failed, keeping the previous fix state" >>"$log"
   '';
 in
 {

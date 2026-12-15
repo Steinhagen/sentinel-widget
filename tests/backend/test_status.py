@@ -4,6 +4,7 @@ import importlib.util
 import json
 import pathlib
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -148,16 +149,189 @@ class PackageAttributeTests(unittest.TestCase):
         self.assertNotIn("package_attribute", items[1])
 
     def test_cached_index_is_reused_for_the_same_revision(self):
+        full = {
+            "packages": PACKAGE_ATTRS,
+            "paths": {
+                "taglib_1": "pkgs/by-name/ta/taglib_1/package.nix",
+            },
+        }
         with tempfile.TemporaryDirectory() as directory, \
                 mock.patch.object(STATUS, "CACHE_DIR", directory), \
-                mock.patch.object(STATUS, "build_package_attrs",
-                                  return_value=PACKAGE_ATTRS) as build:
+                mock.patch.object(STATUS, "build_package_index",
+                                  return_value=full) as build:
             rev = "a" * 40
-            first = STATUS.package_attrs_for_revision(rev)
-            second = STATUS.package_attrs_for_revision(rev)
-            self.assertEqual(first, PACKAGE_ATTRS)
-            self.assertEqual(second, PACKAGE_ATTRS)
+            first = STATUS.package_index_for_revision(rev)
+            second = STATUS.package_index_for_revision(rev)
+            self.assertEqual(first, full)
+            self.assertEqual(second, full)
+            self.assertEqual(
+                STATUS.package_attrs_for_revision(rev), PACKAGE_ATTRS)
             build.assert_called_once_with(rev)
+
+
+TAGLIB_FIX = "dfa33bec0806cbb45785accb8cc6c2048a7d40cf"
+TAGLIB_RECORD = {
+    "cveMetadata": {"cveId": "CVE-2023-47466"},
+    "containers": {
+        "cna": {
+            "affected": [{
+                "vendor": "TagLib",
+                "product": "TagLib",
+                "versions": [{
+                    "version": "0",
+                    "lessThan": "2.0",
+                    "status": "affected",
+                }],
+            }],
+            "references": [
+                {"url": "https://github.com/taglib/taglib/issues/1163"},
+                {"url": "https://github.com/taglib/taglib/commit/" + TAGLIB_FIX},
+            ],
+        },
+    },
+}
+
+
+class CveRecordTests(unittest.TestCase):
+    def test_cve_cache_path_matches_the_triage_layout(self):
+        self.assertEqual(
+            STATUS.cve_record_relative_path("CVE-2023-47466"),
+            "cves/2023/47xxx/CVE-2023-47466.json")
+
+    def test_references_yield_upstream_fix_commits(self):
+        self.assertEqual(STATUS.cve_fix_hashes(TAGLIB_RECORD), [TAGLIB_FIX])
+
+    def test_affected_products_carry_ranges_and_fix_commits(self):
+        products = STATUS.fallback_affected_products(TAGLIB_RECORD, "taglib")
+        self.assertEqual(products[0]["name"], "TagLib")
+        self.assertIn(["affected", ">=0,<2.0"],
+                      products[0]["version_constraints"])
+        self.assertIn(["unaffected", "==" + TAGLIB_FIX],
+                      products[0]["version_constraints"])
+        self.assertEqual(
+            STATUS.version_verdict(products, "taglib", "1.13.1"), "affected")
+
+    def test_a_single_range_is_not_confused_by_its_major(self):
+        products = [{
+            "name": "TagLib",
+            "version_constraints": [["affected", "<2.0"]],
+        }]
+        self.assertEqual(
+            STATUS.version_verdict(products, "taglib", "1.13.1"), "affected")
+        self.assertEqual(
+            STATUS.version_verdict(products, "taglib", "2.0"), "unaffected")
+
+
+class FixPassTests(unittest.TestCase):
+    def test_fix_fields_survive_a_tracker_miss(self):
+        fix_branches = [
+            {"name": "master", "state": "unaffected", "patched": True},
+        ]
+        item = {
+            "id": "CVE-2023-47466",
+            "package": "taglib",
+            "version": "1.13.1",
+            "tracker": {
+                "found": False,
+                "fix_state": "in-master",
+                "fix_branches": fix_branches,
+            },
+        }
+        STATUS.annotate_tracker(
+            [item], {"CVE-2023-47466": {"found": False}}, True)
+        self.assertEqual(item["tracker"]["found"], False)
+        self.assertEqual(item["tracker"]["fix_state"], "in-master")
+        self.assertEqual(item["tracker"]["fix_branches"], fix_branches)
+
+    def test_fix_pass_marks_master_patched_and_unstable_affected(self):
+        package_path = "pkgs/by-name/ta/taglib_1/package.nix"
+        now = int(time.time())
+        index = {
+            "packages": PACKAGE_ATTRS,
+            "paths": {"taglib_1": package_path},
+        }
+        status = {
+            "source": {
+                "kind": "nixos",
+                "flake": "nixpkgs",
+                "ref": "nixos-unstable",
+                "rev": "a" * 40,
+            },
+            "tracker": {"system_channel": "nixos-unstable"},
+            "vulnerabilities": [{
+                "id": "CVE-2023-47466",
+                "package": "taglib",
+                "package_attribute": "taglib_1",
+                "version": "1.13.1",
+                "tracker": {"found": False},
+            }],
+        }
+        cache = {
+            "version": 7,
+            "entries": {},
+            "issues": {},
+            "channels": {
+                "nixos-unstable": {"rev": "b" * 40, "checked_at": now},
+            },
+            "fallback_branches": {
+                package_path: {
+                    "master": {
+                        "version": "1.13.1",
+                        "ref": "master",
+                        "line": 13,
+                        "hashes": [TAGLIB_FIX],
+                        "checked_at": now,
+                    },
+                    "staging-next": {
+                        "version": "1.13.1",
+                        "ref": "staging-next",
+                        "line": 13,
+                        "hashes": [TAGLIB_FIX],
+                        "checked_at": now,
+                    },
+                    "staging": {
+                        "version": "1.13.1",
+                        "ref": "staging",
+                        "line": 13,
+                        "hashes": [TAGLIB_FIX],
+                        "checked_at": now,
+                    },
+                    "nixos-unstable": {
+                        "version": "1.13.1",
+                        "ref": "b" * 40,
+                        "line": 13,
+                        "hashes": [],
+                        "checked_at": now,
+                    },
+                },
+            },
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            cve_path = root / "triage-cache" / STATUS.cve_record_relative_path(
+                "CVE-2023-47466")
+            cve_path.parent.mkdir(parents=True)
+            cve_path.write_text(json.dumps(TAGLIB_RECORD))
+            status_path = root / "status.json"
+            status_path.write_text(json.dumps(status))
+            cache_path = root / "tracker-cache.json"
+            cache_path.write_text(json.dumps(cache))
+            with mock.patch.object(STATUS, "CVE_CACHE_DIR",
+                                   str(root / "triage-cache")), \
+                    mock.patch.object(STATUS, "package_index_for_revision",
+                                      return_value=index), \
+                    mock.patch.object(STATUS, "SYSTEM_NIXPKGS_REV", "a" * 40):
+                self.assertEqual(STATUS.fix_mode(str(status_path),
+                                                 str(cache_path)), 0)
+            updated = json.loads(status_path.read_text())
+            tracker = updated["vulnerabilities"][0]["tracker"]
+            self.assertEqual(tracker["fix_state"], "in-master")
+            self.assertEqual(tracker["fix_branch"], "master")
+            self.assertEqual(tracker["master_status"], "unaffected")
+            states = {row["name"]: row["state"]
+                      for row in tracker["fix_branches"]}
+            self.assertEqual(states["master"], "unaffected")
+            self.assertEqual(states["nixos-unstable"], "affected")
 
 
 OPENSSL_NIX = (
