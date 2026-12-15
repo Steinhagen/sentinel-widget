@@ -128,10 +128,14 @@ uses `ffmpeg_8`; the tracker's `ffmpeg_8` master and release branches are still
 8.1.2 and affected, while the default `ffmpeg` in master is 9.0.1 and fixed.
 The applet therefore shows **no fix** for a `ffmpeg` 8.1.3 finding, and its fix
 tooltip names `ffmpeg_8` — it does not inherit the default package's `master`
-fix. The channel probe reads one version literal from a package file; a
-versioned attribute often shares that file with the default, so a channel or
-staging reading is only trusted when its leading major.minor matches the
-matched attribute's master version.
+fix. The probe reads all version literals from a package file. When the file
+only builds a generic derivation (ffmpeg's `generic.nix`), it follows a sibling
+`default.nix`, where ffmpeg keeps its v4/v6/v7/v8/v9 versions. For a
+multi-version file it selects the candidate whose major line matches the
+matched attribute's master version (falling back to major.minor when needed);
+a single-version file keeps the major.minor check. This lets staging-next and
+staging rows be populated for both `ffmpeg` and `ffmpeg_8` without confusing
+the shared file.
 
 The tracker sometimes wraps a comparison in another equals sign
 (`==<= 1.8.2rc1`). The version comparator strips that redundant prefix and

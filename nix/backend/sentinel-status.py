@@ -988,6 +988,43 @@ def _probe_matches(master_version, probe_version):
     return master[:depth] == probe[:depth]
 
 
+def _select_probe_version(reading, reference_version):
+    """Pick a versioned file's candidate for the matched attribute.
+
+    Returns ``(version, line, matched_by_major)`` or ``None`` when the file
+    exposes several possible attributes and none can be selected
+    unambiguously. A file with one literal keeps the old behaviour.
+    """
+    if not isinstance(reading, dict):
+        return None
+    candidates = reading.get("versions") or []
+    if len(candidates) > 1:
+        reference = _version_components(reference_version)
+        if not reference:
+            return None
+        same_major = [
+            candidate for candidate in candidates
+            if _version_components(candidate.get("version"))[:1] == reference[:1]
+        ]
+        if len(same_major) == 1:
+            candidate = same_major[0]
+            return candidate.get("version"), candidate.get("line"), True
+        same_minor = [
+            candidate for candidate in same_major
+            if _version_components(candidate.get("version"))[:2] == reference[:2]
+        ]
+        if len(same_minor) == 1:
+            candidate = same_minor[0]
+            return candidate.get("version"), candidate.get("line"), False
+        return None
+    if reading.get("version"):
+        return reading.get("version"), reading.get("line"), False
+    if len(candidates) == 1:
+        candidate = candidates[0]
+        return candidate.get("version"), candidate.get("line"), False
+    return None
+
+
 def _branch_version(branches):
     """The version of the matched attribute, from master or any branch."""
     master = (branches or {}).get("master") or {}
@@ -1335,15 +1372,12 @@ def fetch_channel_rev(channel, deadline, stop):
     return revision, None
 
 
-def fetch_ref_version(path, ref, deadline, stop):
-    """Read the package's version literal from another nixpkgs ref.
+VERSION_CANDIDATE_LIMIT = 32
 
-    ``ref`` is a branch name or a commit id. This is a plain file fetch from
-    raw.githubusercontent.com, not a tracker API call, so it is not part of the
-    rate-limited CVE budget.
-    """
+
+def _fetch_ref_text(path, ref, deadline, stop):
     if stop.is_set() or time.monotonic() >= deadline:
-        return None, None, [], "skipped"
+        return None, "skipped"
     url = "%s/%s/%s" % (
         NIXPKGS_RAW, urllib.parse.quote(ref, safe=""), urllib.parse.quote(path, safe="/")
     )
@@ -1352,12 +1386,53 @@ def fetch_ref_version(path, ref, deadline, stop):
     )
     try:
         with urllib.request.urlopen(request, timeout=PROBE_TIMEOUT) as response:
-            data = response.read(2 * 1024 * 1024).decode("utf-8", "replace")
+            return response.read(2 * 1024 * 1024).decode("utf-8", "replace"), None
     except urllib.error.HTTPError as error:
-        return None, None, [], "HTTP %d" % error.code
+        return None, "HTTP %d" % error.code
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
-        return None, None, [], str(error)
+        return None, str(error)
 
+
+def _version_assignments(data):
+    """Every version literal in a package file with its line number."""
+    candidates = []
+    for match in VERSION_ASSIGN_RE.finditer(data):
+        version = match.group(1)
+        if not SIMPLE_VERSION_RE.match(version):
+            continue
+        candidates.append({
+            "version": version,
+            "line": data.count("\n", 0, match.start()) + 1,
+        })
+        if len(candidates) > VERSION_CANDIDATE_LIMIT:
+            return []
+    return candidates
+
+
+def _version_file_candidates(path):
+    """The package file plus a sibling default.nix for generic packages.
+
+    ffmpeg's tracker src_position points at generic.nix, but the versioned
+    attributes (v8, v9, ...) are defined in default.nix in the same directory.
+    """
+    paths = [path]
+    directory = path.rsplit("/", 1)[0] if "/" in path else ""
+    fallback = (directory + "/" if directory else "") + "default.nix"
+    if fallback != path:
+        paths.append(fallback)
+    return paths
+
+
+def fetch_ref_version(path, ref, deadline, stop):
+    """Read the package's single version literal from another nixpkgs ref.
+
+    ``ref`` is a branch name or a commit id. This is a plain file fetch from
+    raw.githubusercontent.com, not a tracker API call, so it is not part of the
+    rate-limited CVE budget.
+    """
+    data, error = _fetch_ref_text(path, ref, deadline, stop)
+    if error:
+        return None, None, [], error
     # Generated package sets (hackage-packages.nix, ...) contain thousands of
     # version assignments; a single one is the package's own version.
     matches = list(VERSION_ASSIGN_RE.finditer(data))
@@ -1367,6 +1442,31 @@ def fetch_ref_version(path, ref, deadline, stop):
     hashes = sorted({match.group(0).lower()
                      for match in COMMIT_HASH_RE.finditer(data)})
     return matches[0].group(1), line, hashes, None
+
+
+def fetch_ref_versions(path, ref, deadline, stop):
+    """Read all version literals for a versioned package file.
+
+    A package file with one version still yields one candidate. Generic
+    packages such as ffmpeg keep their versions in a sibling default.nix and
+    expose several versioned attributes, so the caller selects the candidate
+    by the matched package's major line.
+    """
+    last_error = None
+    for candidate_path in _version_file_candidates(path):
+        data, error = _fetch_ref_text(candidate_path, ref, deadline, stop)
+        if error:
+            last_error = error
+            if error == "skipped":
+                break
+            continue
+        versions = _version_assignments(data)
+        if versions:
+            hashes = sorted({match.group(0).lower()
+                             for match in COMMIT_HASH_RE.finditer(data)})
+            return versions, candidate_path, hashes, None
+        last_error = "no version"
+    return [], path, [], last_error or "no version"
 
 
 def affected_ceiling(products, package, version=None):
@@ -1426,12 +1526,15 @@ def branch_rows(entry, item, branches, probed):
 
     rows = []
 
-    def add(name, version, kind, ref=None, status=None, line=None, hashes=None):
+    def add(name, version, kind, ref=None, status=None, line=None, hashes=None,
+            url_path=None):
         if not version:
             return
         url = None
-        if ref and path:
-            url = "https://github.com/NixOS/nixpkgs/blob/%s/%s" % (ref, path)
+        source_path = url_path or path
+        if ref and source_path:
+            url = "https://github.com/NixOS/nixpkgs/blob/%s/%s" % (
+                ref, source_path)
             if line:
                 url += "#L%d" % int(line)
         patches = [str(item).lower() for item in (hashes or [])]
@@ -1446,58 +1549,78 @@ def branch_rows(entry, item, branches, probed):
             "url": url,
         })
 
-    # Channels first: they are what an update actually pulls. The probe reads
-    # one version literal from the package file; a versioned attribute such as
-    # ffmpeg_8 shares generic.nix with the default ffmpeg. Ignore a channel
-    # reading whose major does not match the matched attribute.
-    master_version = (master or {}).get("version")
+    # Channels first: they are what an update actually pulls. A versioned
+    # package such as ffmpeg keeps its versions in default.nix and exposes
+    # several attributes; select the candidate for the matched major line.
+    master_reference = (master or {}).get("version")
     for name in sorted(
         (ref for ref in readings if ref.startswith("nixos-")),
         key=lambda ref: (ref != UNSTABLE_CHANNEL, ref),
     ):
-        channel_version = (readings[name] or {}).get("version")
-        if (master_version and channel_version
-                and not _probe_matches(master_version, channel_version)):
+        reading = readings[name] or {}
+        selected = _select_probe_version(reading, master_reference)
+        if not selected:
+            continue
+        channel_version, line, by_major = selected
+        if (not by_major and master_reference and channel_version
+                and not _probe_matches(master_reference, channel_version)):
             continue
         add(name, channel_version, "channel",
-            (readings[name] or {}).get("ref") or name,
-            line=(readings[name] or {}).get("line"),
-            hashes=(readings[name] or {}).get("hashes"))
+            reading.get("ref") or name,
+            line=line,
+            hashes=reading.get("hashes"),
+            url_path=reading.get("version_path"))
     master_reading = readings.get("master") or {}
-    master_version = master_reading.get("version") or master.get("version")
+    selected_master = _select_probe_version(master_reading, master_reference)
+    if selected_master:
+        master_version, master_line, _ = selected_master
+    else:
+        master_version = (master_reading.get("version")
+                          or (master or {}).get("version"))
+        master_line = master_reading.get("line")
     master_status = master.get("status")
-    if (master_reading.get("version") and master.get("version")
-            and master_reading.get("version") != master.get("version")):
+    if (master_version and master.get("version")
+            and master_version != master.get("version")):
         master_status = None
     add("master", master_version, "branch",
         master_reading.get("ref") or "master", master_status,
-        line=master_reading.get("line")
-            or package_file_line(master.get("src_position")),
-        hashes=master_reading.get("hashes"))
+        line=master_line or package_file_line(master.get("src_position")),
+        hashes=master_reading.get("hashes"),
+        url_path=master_reading.get("version_path") if selected_master else None)
     for name in STAGING_BRANCHES:
-        if name in readings:
-            staging_version = (readings[name] or {}).get("version")
-            if (master_version and staging_version
-                    and not _probe_matches(master_version, staging_version)):
-                continue
-            add(name, staging_version, "staging",
-                (readings[name] or {}).get("ref") or name,
-                line=(readings[name] or {}).get("line"),
-                hashes=(readings[name] or {}).get("hashes"))
+        reading = readings.get(name) or {}
+        selected = _select_probe_version(reading, master_reference)
+        if not selected:
+            continue
+        staging_version, line, by_major = selected
+        if (not by_major and master_reference and staging_version
+                and not _probe_matches(master_reference, staging_version)):
+            continue
+        add(name, staging_version, "staging",
+            reading.get("ref") or name,
+            line=line,
+            hashes=reading.get("hashes"),
+            url_path=reading.get("version_path"))
     for name in sorted(branches):
-        if name.startswith("release-"):
-            info = branches.get(name) or {}
-            reading = readings.get(name) or {}
+        if not name.startswith("release-"):
+            continue
+        info = branches.get(name) or {}
+        reading = readings.get(name) or {}
+        reference = info.get("version") or master_reference
+        selected = _select_probe_version(reading, reference)
+        if selected:
+            version, line, _ = selected
+        else:
             version = reading.get("version") or info.get("version")
-            status = info.get("status")
-            if (reading.get("version") and info.get("version")
-                    and reading.get("version") != info.get("version")):
-                status = None
-            add(name, version, "release",
-                reading.get("ref") or name, status,
-                line=reading.get("line")
-                    or package_file_line(info.get("src_position")),
-                hashes=reading.get("hashes"))
+            line = reading.get("line")
+        status = info.get("status")
+        if version and info.get("version") and version != info.get("version"):
+            status = None
+        add(name, version, "release",
+            reading.get("ref") or name, status,
+            line=line or package_file_line(info.get("src_position")),
+            hashes=reading.get("hashes"),
+            url_path=reading.get("version_path") if selected else None)
 
     # A branch that is not newer than an affected source cannot carry a
     # version-based fix.  nixos-unstable and staging* follow master; a
@@ -2562,24 +2685,26 @@ def tracker_mode(status_path, cache_path):
         ) as pool:
             futures = {
                 pool.submit(
-                    fetch_ref_version, path, ref, deadline, stop
+                    fetch_ref_versions, path, ref, deadline, stop
                 ): (path, name, ref)
                 for path, name, ref in probe_todo
             }
             for future in concurrent.futures.as_completed(futures):
                 path, name, ref = futures[future]
                 try:
-                    version, line, hashes, error = future.result()
+                    versions, version_path, hashes, error = future.result()
                 except Exception:
-                    version, line, hashes, error = None, None, [], "exception"
+                    versions, version_path, hashes, error = [], path, [], "exception"
                 # A missing file is a real answer (the package is not on that
                 # ref); a network failure is not, so retry it next run.
                 if error is None or error == "HTTP 404":
                     probe_cache.setdefault(path, {})[name] = {
                         "checked_at": now,
                         "ref": ref,
-                        "version": version,
-                        "line": line,
+                        "version": versions[0]["version"] if len(versions) == 1 else None,
+                        "versions": versions,
+                        "version_path": version_path,
+                        "line": versions[0]["line"] if versions else None,
                         "hashes": hashes,
                     }
                 probe_done += 1
@@ -2605,12 +2730,14 @@ def tracker_mode(status_path, cache_path):
         readings = {
             name: {
                 "version": entry.get("version"),
+                "versions": entry.get("versions") or [],
+                "version_path": entry.get("version_path"),
                 "ref": entry.get("ref") or name,
                 "line": entry.get("line"),
                 "hashes": entry.get("hashes") or [],
             }
             for name, entry in info.items()
-            if entry.get("version")
+            if entry.get("version") or entry.get("versions")
         }
         if readings:
             probed_versions[path] = readings

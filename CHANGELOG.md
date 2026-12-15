@@ -44,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   start times, and the applet refreshes every few seconds while tracker or
   triage work is active. The scanner phase shows elapsed time and explains that
   the scanner only writes its report when it finishes.
+- The fix probe now handles versioned package files. For FFmpeg it follows the
+  sibling `default.nix` and selects the `ffmpeg`/`ffmpeg_8` version from that
+  file, so staging-next and staging rows for 9.1/8.1.4 are visible and the
+  9.0.2 finding reports `in-staging` instead of no remediation. The 8.1.4 row
+  is still marked affected while the CVE ranges use 9.x ceilings, but it is no
+  longer hidden from the fix tooltip.
 - A closed tracker issue whose master version predates the installed package
   now suppresses the finding as `tracker-stale`. The comparison understands
   Nixpkgs revision suffixes (`glibc 2.44-79`) and OpenSSH patch levels

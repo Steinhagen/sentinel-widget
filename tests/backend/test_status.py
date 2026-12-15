@@ -4,6 +4,7 @@ import importlib.util
 import json
 import pathlib
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -52,6 +53,47 @@ FFMPEG_BRANCHES = {
         "src_position": GENERIC_NIX,
     },
 }
+FFMPEG_9_ENTRY = {
+    "affected_products": [{
+        "name": "FFmpeg",
+        "version_constraints": [["affected", "<9.1"]],
+    }],
+}
+FFMPEG_9_BRANCHES = {
+    "master": {
+        "version": "9.0.2",
+        "status": "affected",
+        "src_position": GENERIC_NIX,
+    },
+    "release-26.05": {
+        "version": "8.1.3",
+        "status": "affected",
+        "src_position": GENERIC_NIX,
+    },
+    "release-26.11": {
+        "version": "9.0.2",
+        "status": "affected",
+        "src_position": GENERIC_NIX,
+    },
+}
+FFMPEG_DEFAULT_NIX = "pkgs/development/libraries/ffmpeg/default.nix"
+
+
+def ffmpeg_reading(v8, v9, ref):
+    return {
+        "version": None,
+        "versions": [
+            {"version": "4.4.9", "line": 11},
+            {"version": "6.1.7", "line": 21},
+            {"version": "7.1.6", "line": 31},
+            {"version": v8, "line": 41},
+            {"version": v9, "line": 51},
+        ],
+        "version_path": FFMPEG_DEFAULT_NIX,
+        "ref": ref,
+        "line": 51,
+        "hashes": [],
+    }
 
 
 class MatchPackageTests(unittest.TestCase):
@@ -503,6 +545,68 @@ class BranchRowsTests(unittest.TestCase):
         rows, _ = STATUS.branch_rows(
             FFMPEG_ENTRY, {"package": "ffmpeg"}, FFMPEG_BRANCHES, probed)
         self.assertNotIn("staging-next", [row["name"] for row in rows])
+
+
+    def test_versioned_ffmpeg_probe_selects_9_1_for_staging(self):
+        probed = {
+            "pkgs/development/libraries/ffmpeg/generic.nix": {
+                "master": ffmpeg_reading("8.1.3", "9.0.2", "master"),
+                "nixos-unstable": ffmpeg_reading(
+                    "8.1.3", "9.0.2", "deadbeef"),
+                "staging-next": ffmpeg_reading(
+                    "8.1.4", "9.1", "staging-next"),
+                "staging": ffmpeg_reading("8.1.4", "9.1", "staging"),
+                "release-26.05": ffmpeg_reading(
+                    "8.1.3", "9.0.2", "release-26.05"),
+                "release-26.11": ffmpeg_reading(
+                    "8.1.3", "9.0.2", "release-26.11"),
+            },
+        }
+        fix = STATUS.fix_in_progress(
+            FFMPEG_9_ENTRY, {"package": "ffmpeg"}, FFMPEG_9_BRANCHES,
+            probed, None)
+        self.assertEqual(fix["fix_state"], "in-staging")
+        self.assertEqual(fix["fix_branch"], "staging-next")
+        self.assertEqual(fix["fix_version"], "9.1")
+        self.assertTrue(fix["fix_url"].endswith("ffmpeg/default.nix#L51"))
+        rows = {row["name"]: row for row in fix["fix_branches"]}
+        self.assertEqual(rows["staging-next"]["state"], "unaffected")
+        self.assertEqual(rows["staging"]["state"], "unaffected")
+        self.assertEqual(rows["nixos-unstable"]["state"], "affected")
+        self.assertEqual(rows["nixos-unstable"]["version"], "9.0.2")
+        self.assertTrue(
+            rows["staging-next"]["url"].endswith("ffmpeg/default.nix#L51"))
+
+    def test_version_candidates_are_not_guessed_when_ambiguous(self):
+        reading = {
+            "versions": [
+                {"version": "3.5.9", "line": 1},
+                {"version": "3.6.5", "line": 2},
+            ],
+        }
+        self.assertIsNone(STATUS._select_probe_version(reading, "3.7.0"))
+
+
+class VersionedProbeTests(unittest.TestCase):
+    def test_generic_package_falls_back_to_sibling_default(self):
+        generic = "{ version }:\n"
+        default = (
+            'version = "4.4.9";\n'
+            'version = "8.1.4";\n'
+            'version = "9.1";\n'
+        )
+        with mock.patch.object(
+                STATUS, "_fetch_ref_text",
+                side_effect=[(generic, None), (default, None)]):
+            versions, path, _hashes, error = STATUS.fetch_ref_versions(
+                "pkgs/development/libraries/ffmpeg/generic.nix",
+                "staging-next", time.monotonic() + 60, threading.Event())
+        self.assertIsNone(error)
+        self.assertEqual(
+            [version["version"] for version in versions],
+            ["4.4.9", "8.1.4", "9.1"])
+        self.assertEqual(
+            path, "pkgs/development/libraries/ffmpeg/default.nix")
 
 
 class LineAwareRangeTests(unittest.TestCase):
