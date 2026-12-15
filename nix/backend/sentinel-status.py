@@ -1082,6 +1082,44 @@ def master_status(branches):
     return status, info.get("version"), info.get("src_position")
 
 
+_PRERELEASE_VERSION_RE = re.compile(
+    r"^(?P<base>\d+(?:\.\d+)*)[._-]?"
+    r"(?P<pre>(?:alpha|beta|pre|preview|rc)\d*)$",
+    re.IGNORECASE,
+)
+_NUMERIC_VERSION_RE = re.compile(r"^\d+(?:\.\d+)*$")
+_PRERELEASE_STAGES = {"alpha": 1, "beta": 2, "pre": 3, "preview": 4, "rc": 5}
+
+
+def _prerelease_parts(value):
+    """(numeric base, pre-release marker) or None for an unknown suffix."""
+    text = str(value or "").strip()
+    match = _PRERELEASE_VERSION_RE.fullmatch(text)
+    if match:
+        return match.group("base"), match.group("pre").lower()
+    if _NUMERIC_VERSION_RE.fullmatch(text):
+        return text, ""
+    return None
+
+
+def _compare_prereleases(first, second):
+    if not first and not second:
+        return 0
+    if not first:
+        return 1
+    if not second:
+        return -1
+
+    def parse(value):
+        match = re.fullmatch(r"(alpha|beta|pre|preview|rc)(\d*)", value)
+        if not match:
+            return (len(_PRERELEASE_STAGES) + 1, 0)
+        return (_PRERELEASE_STAGES[match.group(1)], int(match.group(2) or 0))
+
+    first_key, second_key = parse(first), parse(second)
+    return (first_key > second_key) - (first_key < second_key)
+
+
 def _version_key(value):
     return tuple(
         (0, int(part)) if part.isdigit() else (1, part.lower())
@@ -1090,6 +1128,15 @@ def _version_key(value):
 
 
 def _version_cmp(first, second):
+    first_pre = _prerelease_parts(first)
+    second_pre = _prerelease_parts(second)
+    if (first_pre is not None and second_pre is not None
+            and (first_pre[1] or second_pre[1])):
+        first_base = _version_key(first_pre[0])
+        second_base = _version_key(second_pre[0])
+        if first_base != second_base:
+            return (first_base > second_base) - (first_base < second_base)
+        return _compare_prereleases(first_pre[1], second_pre[1])
     first_key, second_key = _version_key(first), _version_key(second)
     return (first_key > second_key) - (first_key < second_key)
 
@@ -1097,6 +1144,9 @@ def _version_cmp(first, second):
 def _version_in_range(version, constraint):
     for part in (constraint or "").split(","):
         part = part.strip()
+        # The tracker sometimes wraps an explicit comparison in another
+        # equals sign: "==<= 1.8.2rc1" means "<= 1.8.2rc1".
+        part = re.sub(r"^==\s*(?=(?:<=|>=|=<|=>|<|>))", "", part)
         match = re.match(r"^(<=|>=|=<|=>|==|=|<|>)\s*(\S+)$", part)
         if not match:
             continue

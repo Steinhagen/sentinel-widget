@@ -46,19 +46,28 @@ can be reviewed and, later, adopted by the backend.
    suppressed.
 4. **Version range.** CVE 5.0 affected ranges (`version` + `lessThan` /
    `lessThanOrEqual`, or a single affected version) are evaluated against the
-   installed version. A version outside every range is suppressed, unless the
+   installed version. Comparison operators in the `version` field
+   (`<= 1.8.2rc1`) and common pre-release markers (`alpha`, `beta`, `pre`,
+   `preview`, `rc`) are understood; a final release sorts after its
+   pre-releases. A version outside every range is suppressed, unless the
    tracker reports the same version as affected — then the two sources disagree
-   and the finding stays `unverified` (`version-conflict-with-tracker`).
+   and the finding stays `unverified` (`version-conflict-with-tracker`). That
+   conflict is ignored when the tracker issue is closed and the installed
+   version is newer than the tracker's master version; the stale master
+   verdict no longer overrides the CVE range.
 5. **Scoping.** Distributions and platforms (`Red Hat`, `Debian`, `Apple`,
    `Google`, …) describe components *inside* their product. Those CVEs are
    `unverified` rather than suppressed, because the product name says nothing
    about the component.
-6. **Known language packages.** A pure package from a language ecosystem can
-   share a name with a C/GNU project. `LANGUAGE_PACKAGE_COLLISIONS` lists the
-   known identities (`haskell` `tar` vs `GNU` `Tar`). When the package
-   ecosystem is known and the CVE vendor/product matches a listed entry, the
-   finding is suppressed (`identity-mismatch`). These packages implement the
-   format themselves; they are not bindings to the C project.
+6. **Known package-name collisions.** Two unrelated projects can share a
+   name. `PACKAGE_COLLISIONS` lists the known identities where the CVE
+   vendor/product belongs to the other project: Hackage `tar` vs GNU Tar,
+   the Thunderbolt daemon `bolt` vs Puppet Bolt, and the POSIX `dash` shell
+   vs Plotly Dash. The finding is suppressed (`identity-mismatch`) when the
+   package name matches and the CVE vendor/product matches the entry. An
+   entry can additionally require an ecosystem or major version, or require
+   companion products (`dash-core-components`) so the real package is not
+   hidden.
 7. **Language bindings.** Some packages are bindings to a C library (Hackage
    `zlib`, for example). Their package version is not the C library version.
    When the CVE names the C library, the pass reads the library version the
@@ -104,7 +113,7 @@ The tables in the tool are the maintenance points:
 | `PACKAGE_ALIASES` | Package names that mean the same software (`linux`/`kernel`, `libupnp`/`pupnp`) | A real CVE is suppressed because the names differ |
 | `DISTRIBUTIONS`, `PLATFORMS` | Vendors that ship components inside their own OS or platform | A distribution-scoped CVE is wrongly suppressed |
 | `LIBRARY_BINDINGS` | Language binding → C library, plus the ecosystem whose origins identify the binding | A binding package collides with a C library CVE |
-| `LANGUAGE_PACKAGE_COLLISIONS` | Pure language-ecosystem packages that share a name with a C/GNU project, plus the other project's vendor/product | A language package is confirmed against the C project |
+| `PACKAGE_COLLISIONS` | Known same-name packages, the other project's vendor/product, and optional ecosystem, major version or companion-product conditions | A package is confirmed against the wrong project with the same name |
 | `CMS_VENDORS` | Vendors that publish CMS modules | A CMS module name collides with an unrelated package |
 | `ECOSYSTEM_ORIGINS` | Origin-name patterns for Haskell, PHP, Python and Node | A package ecosystem cannot be inferred |
 
@@ -142,12 +151,45 @@ vendor/product; no table update is needed for that case.
 - Finding: `tar` 0.7.2.0, introduced by `haskell-language-server`; the origin
   identifies it as the Hackage library.
 - CVE: GNU Tar through 1.35, vendor `GNU`, product `Tar`.
-- Rule: `LANGUAGE_PACKAGE_COLLISIONS`; Hackage `tar` is an independent
+- Rule: `PACKAGE_COLLISIONS`; Hackage `tar` is an independent
   implementation, not GNU Tar or a binding to it.
 - Verdict: `suppressed` / `identity-mismatch`.
 - Why: the package version 0.7.2.0 is unrelated to GNU Tar's 1.x versions;
   matching only the shared name and the `<1.35` range would be a false
   positive.
+
+**CVE-2023-5214 — Thunderbolt `bolt` vs Puppet Bolt.**
+
+- Finding: `bolt` 0.9.8, the freedesktop Thunderbolt daemon (`boltctl` /
+  `boltd`).
+- CVE: Puppet Bolt through 3.27.4, vendor `Puppet`, product `Bolt`.
+- Rule: `PACKAGE_COLLISIONS`; the Nixpkgs `bolt` 0.x package is the
+  Thunderbolt daemon, not Puppet's orchestration tool.
+- Verdict: `suppressed` / `identity-mismatch`.
+- Why: the package name is the same and 0.9.8 is below the Puppet Bolt
+  ceiling, but the projects are unrelated.
+
+**CVE-2024-21485 — POSIX `dash` vs Plotly Dash.**
+
+- Finding: `dash` 0.5.13.6, the POSIX shell.
+- CVE: Plotly Dash (`dash`, `dash-core-components`,
+  `dash-html-components`) before the fixed releases.
+- Rule: `PACKAGE_COLLISIONS` with companion products and the 0.x major
+  version; the shell is not the Python web framework.
+- Verdict: `suppressed` / `identity-mismatch`.
+- Why: the product name `dash` and the `<2.15.0` range would otherwise match
+  the shell's 0.5.13.6 version.
+
+**CVE-2026-44777 — jq 1.8.2 contains the fix for a <= 1.8.2rc1 CVE.**
+
+- Finding: `jq` 1.8.2; the CVE says `<= 1.8.2rc1`.
+- Tracker: the suggestion is still published with master 1.8.1, but the
+  Nixpkgs issue is closed and the installed 1.8.2 is newer. The backend probes
+  the package files and reports `fix_state: fixed` for the 1.8.2 channel.
+- Rule: the backend version comparator understands `==<= 1.8.2rc1`; triage
+  also understands the range and ignores the stale closed-issue conflict.
+- Verdict: `suppressed` / `tracker-fixed` when the backend fix state is
+  available, otherwise `version-not-affected`.
 
 **CVE-2026-111497 — scanner flags a fixed brotli.**
 
@@ -179,7 +221,7 @@ The applet maps these tokens to tooltip text in `Labels.qml`.
 | `version-in-range` | confirmed | The installed version is inside the affected range |
 | `version-not-affected` | suppressed | The installed version is outside every affected range |
 | `version-incomparable`, `no-version-range` | unverified | The version or range cannot be compared |
-| `version-conflict-with-tracker` | unverified | The tracker says master is affected but the installed version is outside the range |
+| `version-conflict-with-tracker` | unverified | The tracker says master is affected but the installed version is outside the range; closed-issue tracker data older than the installed version is ignored |
 | `identity-mismatch` | suppressed | The CVE names a different product or a known cross-ecosystem name collision |
 | `product-only-match`, `product-mismatch` | unverified | The name overlaps but the identity is not proven |
 | `vendor-scoped-cve` | unverified | The CVE belongs to a distribution or platform |
@@ -249,6 +291,10 @@ version exclusions and application/appliance name collisions (F-Secure
   rate-limited lookups.
 - **Same name, same product.** Two different projects can share a name and a
   vendor-ish string; the tool cannot resolve that without an alias.
+- **Packaging suffixes.** Nixpkgs versions such as glibc `2.44-79` or OpenSSH
+  `10.6p1` carry a suffix that is not part of the upstream version. Common
+  pre-release markers are compared, but arbitrary suffixes are left
+  incomparable.
 - **Aggregated packages.** A CVE for a component bundled inside a package
   (vendored libraries, `-full` variants) can be suppressed if the CVE names
   only the bundled product.

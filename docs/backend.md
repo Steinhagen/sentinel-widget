@@ -133,6 +133,11 @@ versioned attribute often shares that file with the default, so a channel or
 staging reading is only trusted when its leading major.minor matches the
 matched attribute's master version.
 
+The tracker sometimes wraps a comparison in another equals sign
+(`==<= 1.8.2rc1`). The version comparator strips that redundant prefix and
+orders common pre-release markers below the final release, so a final 1.8.2 is
+outside a range ending at 1.8.2rc1.
+
 ## Status contract
 
 The applet depends on the fields in [`status-schema.md`](status-schema.md).

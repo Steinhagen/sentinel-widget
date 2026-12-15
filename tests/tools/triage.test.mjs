@@ -155,6 +155,148 @@ const taglibCve = parseCve({
     },
 });
 
+const jqCve = parseCve({
+    cveMetadata: { cveId: "CVE-2026-44777" },
+    containers: {
+        cna: {
+            affected: [{
+                vendor: "jqlang",
+                product: "jq",
+                versions: [{
+                    version: "<= 1.8.2rc1",
+                    status: "affected",
+                }],
+            }],
+        },
+    },
+});
+
+const jqFinding = {
+    id: "CVE-2026-44777",
+    package: "jq",
+    version: "1.8.2",
+    origins: {
+        introduced_by: ["jq-1.8.2"],
+        chain: ["jq-1.8.2"],
+    },
+    tracker: {
+        found: true,
+        status: "published",
+        issue: "NIXPKGS-2026-1531",
+        issue_state: "closed",
+        master_status: "affected",
+        master_version: "1.8.1",
+    },
+};
+
+const puppetBoltCve = parseCve({
+    cveMetadata: { cveId: "CVE-2023-5214" },
+    containers: {
+        cna: {
+            affected: [{
+                vendor: "Puppet",
+                product: "Bolt",
+                versions: [{
+                    version: "0",
+                    lessThanOrEqual: "3.27.4",
+                    status: "affected",
+                }],
+            }],
+        },
+    },
+});
+
+const thunderboltBoltCve = parseCve({
+    cveMetadata: { cveId: "CVE-2099-5214" },
+    containers: {
+        cna: {
+            affected: [{
+                vendor: "freedesktop",
+                product: "Bolt",
+                versions: [{
+                    version: "0",
+                    lessThan: "1.0",
+                    status: "affected",
+                }],
+            }],
+        },
+    },
+});
+
+const boltFinding = {
+    id: "CVE-2023-5214",
+    package: "bolt",
+    version: "0.9.8",
+    origins: {
+        introduced_by: ["bolt-0.9.8"],
+        chain: ["bolt-0.9.8"],
+    },
+};
+
+const puppetBoltFinding = {
+    id: "CVE-2023-5214",
+    package: "bolt",
+    version: "3.27.3",
+    origins: {
+        introduced_by: ["puppet-bolt-3.27.3"],
+        chain: ["puppet-bolt-3.27.3"],
+    },
+};
+
+const plotlyDashCve = parseCve({
+    cveMetadata: { cveId: "CVE-2024-21485" },
+    containers: {
+        cna: {
+            affected: [
+                {
+                    product: "dash-core-components",
+                    versions: [{
+                        version: "0",
+                        lessThan: "2.13.0",
+                        status: "affected",
+                    }],
+                },
+                {
+                    product: "dash",
+                    versions: [{
+                        version: "0",
+                        lessThan: "2.15.0",
+                        status: "affected",
+                    }],
+                },
+                {
+                    product: "dash-html-components",
+                    versions: [{
+                        version: "0",
+                        lessThan: "2.0.16",
+                        status: "affected",
+                    }],
+                },
+            ],
+        },
+    },
+});
+
+const dashFinding = {
+    id: "CVE-2024-21485",
+    package: "dash",
+    version: "0.5.13.6",
+    origins: {
+        introduced_by: ["lutris-0.5.23"],
+        chain: ["lutris-0.5.23", "dash-0.5.13.6"],
+    },
+};
+
+const plotlyDashFinding = {
+    id: "CVE-2024-21485",
+    package: "dash",
+    version: "2.14.0",
+    origins: {
+        introduced_by: ["python3.14-plotly-dash-2.14.0"],
+        chain: ["python3.14-plotly-dash-2.14.0"],
+    },
+};
+
 /** CVE-2026-111497: Google Brotli, affected through 1.2.0; 1.2.1 is fixed. */
 const brotliCve = parseCve({
     cveMetadata: { cveId: "CVE-2026-111497" },
@@ -267,13 +409,43 @@ test("cveListPath buckets identifiers by their numeric prefix", () => {
     assert.equal(cveListPath("OSV-2026-1"), null);
 });
 
-test("versions compare numerically and reject suffixes", () => {
+test("versions compare numerically and reject unknown suffixes", () => {
     assert.deepEqual(parseVersion("3.2.8.0"), { components: [3, 2, 8, 0] });
     assert.equal(parseVersion("10.6p1"), null);
     assert.equal(parseVersion("Fidelis Network 9.4"), null);
     assert.equal(compareVersions(parseVersion("3.2.8.0"), parseVersion("9.3.7")), -1);
     assert.equal(compareVersions(parseVersion("9.3.7"), parseVersion("9.3.7.0")), 0);
     assert.equal(plausibleScheme(parseVersion("3.2.2.0"), parseVersion("20150422")), false);
+});
+
+test("pre-release versions sort below the final release", () => {
+    assert.deepEqual(parseVersion("1.8.2rc1"), {
+        components: [1, 8, 2],
+        prerelease: "rc1",
+    });
+    assert.equal(compareVersions(
+        parseVersion("1.8.2"),
+        parseVersion("1.8.2rc1"),
+    ), 1);
+    assert.equal(compareVersions(
+        parseVersion("1.8.2rc1"),
+        parseVersion("1.8.2"),
+    ), -1);
+    assert.equal(compareVersions(
+        parseVersion("1.8.2rc1"),
+        parseVersion("1.8.2rc2"),
+    ), -1);
+});
+
+test("a comparison operator in the version field becomes a bound", () => {
+    const ranges = parseRanges([
+        { version: "<= 1.8.2rc1", status: "affected" },
+    ]);
+    assert.equal(ranges.length, 1);
+    assert.equal(ranges[0].endIncluding, "1.8.2rc1");
+    assert.equal(evaluateRanges("1.8.1", ranges), "affected");
+    assert.equal(evaluateRanges("1.8.2rc1", ranges), "affected");
+    assert.equal(evaluateRanges("1.8.2", ranges), "not-affected");
 });
 
 test("a version paired with lessThan is the start of a range", () => {
@@ -735,6 +907,56 @@ test("the GNU tar package is still checked against GNU Tar CVEs", () => {
     const result = verdictFor(gnuTarFinding, gnuTarCve);
     assert.equal(result.verdict, "confirmed");
     assert.deepEqual(result.reasons, ["version-in-range"]);
+});
+
+test("the Thunderbolt daemon is not Puppet Bolt", () => {
+    const result = verdictFor(boltFinding, puppetBoltCve);
+    assert.equal(result.verdict, "suppressed");
+    assert.deepEqual(result.reasons, ["identity-mismatch"]);
+    assert.equal(result.vendor, "Puppet");
+    assert.equal(result.product, "Bolt");
+});
+
+test("Puppet Bolt itself is still checked against Puppet Bolt CVEs", () => {
+    const result = verdictFor(puppetBoltFinding, puppetBoltCve);
+    assert.equal(result.verdict, "confirmed");
+    assert.deepEqual(result.reasons, ["version-in-range"]);
+});
+
+test("a Thunderbolt Bolt CVE is still checked", () => {
+    const result = verdictFor(boltFinding, thunderboltBoltCve);
+    assert.equal(result.verdict, "confirmed");
+    assert.deepEqual(result.reasons, ["version-in-range"]);
+});
+
+test("the POSIX dash shell is not Plotly Dash", () => {
+    const result = verdictFor(dashFinding, plotlyDashCve);
+    assert.equal(result.verdict, "suppressed");
+    assert.deepEqual(result.reasons, ["identity-mismatch"]);
+    assert.equal(result.product, "dash");
+});
+
+test("Plotly Dash itself is still checked against Plotly Dash CVEs", () => {
+    const result = verdictFor(plotlyDashFinding, plotlyDashCve);
+    assert.equal(result.verdict, "confirmed");
+    assert.deepEqual(result.reasons, ["version-in-range"]);
+});
+
+test("jq 1.8.2 is not affected by a <= 1.8.2rc1 CVE", () => {
+    const result = verdictFor(jqFinding, jqCve);
+    assert.equal(result.verdict, "suppressed");
+    assert.deepEqual(result.reasons, ["version-not-affected"]);
+    assert.equal(result.vendor, "jqlang");
+    assert.equal(result.product, "jq");
+});
+
+test("an open tracker issue keeps the jq version conflict for review", () => {
+    const result = verdictFor({
+        ...jqFinding,
+        tracker: { ...jqFinding.tracker, issue_state: "" },
+    }, jqCve);
+    assert.equal(result.verdict, "unverified");
+    assert.deepEqual(result.reasons, ["version-conflict-with-tracker"]);
 });
 
 test("a master-only patch does not suppress a finding still affecting the channel", () => {

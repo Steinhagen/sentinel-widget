@@ -222,6 +222,24 @@ class CveRecordTests(unittest.TestCase):
             STATUS.version_verdict(products, "taglib", "2.0"), "unaffected")
 
 
+class PreReleaseVersionTests(unittest.TestCase):
+    def test_rc_orders_below_the_final_release(self):
+        self.assertEqual(STATUS._version_cmp("1.8.2", "1.8.2rc1"), 1)
+        self.assertEqual(STATUS._version_cmp("1.8.2rc1", "1.8.2"), -1)
+        self.assertEqual(STATUS._version_cmp("1.8.2rc1", "1.8.2rc2"), -1)
+
+    def test_tracker_operator_wrapped_in_equals(self):
+        products = [{
+            "name": "jq",
+            "version_constraints": [["affected", "==<= 1.8.2rc1"]],
+        }]
+        self.assertEqual(
+            STATUS.version_verdict(products, "jq", "1.8.2"), "unaffected")
+        self.assertEqual(
+            STATUS.version_verdict(products, "jq", "1.8.1"), "affected")
+        self.assertFalse(STATUS._version_in_range("1.8.2", "<= 1.8.2rc1"))
+
+
 class FixPassTests(unittest.TestCase):
     def test_fix_fields_survive_a_tracker_miss(self):
         fix_branches = [

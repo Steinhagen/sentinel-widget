@@ -40,6 +40,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A known language-package collision (`tar` 0.7.2.0 vs GNU Tar through 1.35)
   is suppressed instead of passing the version gate merely because the names
   and ranges overlap.
+- Triage also suppresses the Thunderbolt daemon `bolt` 0.9.8 against Puppet
+  Bolt CVE-2023-5214, and the POSIX `dash` shell 0.5.13.6 against Plotly Dash
+  CVE-2024-21485. The package-collision table now supports major-version and
+  companion-product conditions so the real Puppet Bolt and Plotly Dash
+  packages are still analyzed normally.
+- Triage now parses comparison operators in a CVE version field (`<= 1.8.2rc1`)
+  and common pre-release ordering, and ignores a closed-issue tracker master
+  verdict that is older than the installed package. `CVE-2026-44777` on jq
+  1.8.2 is suppressed (`tracker-fixed` once the backend fix state is available,
+  otherwise `version-not-affected`) instead of confirmed. The backend version
+  comparison understands the same constraint and reports the jq 1.8.2 branch as
+  fixed.
 - A patch available only in master or staging no longer makes triage hide the
   finding. `tracker-unaffected` now only applies to legacy master verdicts
   without branch fix state; `taglib_1` stays confirmed while the fix is still

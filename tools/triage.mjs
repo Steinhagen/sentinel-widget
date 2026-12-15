@@ -178,15 +178,20 @@ const LIBRARY_BINDINGS = {
 };
 
 /**
- * Independent language-ecosystem packages whose names collide with a C/GNU
- * project. These are not bindings: the package implements the format itself,
- * so a CVE whose vendor/product belongs to the other project does not
- * describe it.
+ * Known package-name collisions: two unrelated projects use the same name.
+ * The entry describes the CVE's side, so a matching finding for Nixpkgs'
+ * package is suppressed. `ecosystem` and `major` narrow it to the known
+ * package when another project with the same name exists in a different
+ * ecosystem or version line.
  */
-const LANGUAGE_PACKAGE_COLLISIONS = {
-    haskell: {
-        tar: { vendor: "gnu", product: "tar" },
+const PACKAGE_COLLISIONS = {
+    bolt: { vendor: "puppet", product: "bolt", major: 0 },
+    dash: {
+        product: "dash",
+        companions: ["dash-core-components", "dash-html-components"],
+        major: 0,
     },
+    tar: { ecosystem: "haskell", vendor: "gnu", product: "tar" },
 };
 
 /**
@@ -298,26 +303,69 @@ function cleanIdentity(value) {
 // ---------------------------------------------------------------------------
 
 /**
- * Parse a dotted numeric version. Returns null when the version is not in a
- * form this tool is willing to compare (suffixes, product names, wildcards).
+ * Parse a dotted numeric version, optionally with a common pre-release
+ * marker such as `1.8.2rc1`. Unknown suffixes such as OpenSSH's `p1` stay
+ * uncomparable. The `prerelease` property is omitted when there is none so
+ * plain versions keep their original shape.
  *
  * @param {unknown} value
- * @returns {{components: number[]}|null}
+ * @returns {{components: number[], prerelease?: string}|null}
  */
 export function parseVersion(value) {
     const text = String(value ?? "").trim();
-    const match = /^(\d+(?:\.\d+)*)$/.exec(text);
+    const match = /^(\d+(?:\.\d+)*)(?:[._-]?(alpha|beta|pre|preview|rc)(\d*))?$/i
+        .exec(text);
     if (!match) {
         return null;
     }
-    return { components: match[1].split(".").map(Number) };
+    const version = { components: match[1].split(".").map(Number) };
+    if (match[2]) {
+        version.prerelease = `${match[2].toLowerCase()}${match[3] || ""}`;
+    }
+    return version;
+}
+
+/**
+ * Order two pre-release markers. A final release sorts after its own
+ * pre-releases; the named stages follow the usual alpha < beta < pre < rc
+ * order.
+ */
+function comparePrereleases(left, right) {
+    if (!left && !right) {
+        return 0;
+    }
+    if (!left) {
+        return 1;
+    }
+    if (!right) {
+        return -1;
+    }
+    const stages = { alpha: 1, beta: 2, pre: 3, preview: 4, rc: 5 };
+    const parse = (value) => {
+        const match = /^(alpha|beta|pre|preview|rc)(\d*)$/.exec(value);
+        return match
+            ? {
+                rank: stages[match[1]],
+                number: match[2] ? Number(match[2]) : 0,
+            }
+            : { rank: Number.MAX_SAFE_INTEGER, number: 0 };
+    };
+    const a = parse(left);
+    const b = parse(right);
+    if (a.rank !== b.rank) {
+        return a.rank < b.rank ? -1 : 1;
+    }
+    if (a.number !== b.number) {
+        return a.number < b.number ? -1 : 1;
+    }
+    return 0;
 }
 
 /**
  * Compare two parsed versions.
  *
- * @param {{components: number[]}} left
- * @param {{components: number[]}} right
+ * @param {{components: number[], prerelease?: string}} left
+ * @param {{components: number[], prerelease?: string}} right
  * @returns {number}
  */
 export function compareVersions(left, right) {
@@ -329,7 +377,7 @@ export function compareVersions(left, right) {
             return a < b ? -1 : 1;
         }
     }
-    return 0;
+    return comparePrereleases(left.prerelease, right.prerelease);
 }
 
 /**
@@ -568,18 +616,40 @@ function ecosystemOf(finding, options = {}) {
     }
 }
 
-/** Whether this is a known language package colliding with a C/GNU project. */
-function languagePackageCollision(finding, product, options) {
-    const packageName = stringOf(finding?.package);
-    const collisions = LANGUAGE_PACKAGE_COLLISIONS[ecosystemOf(finding, options)];
-    const collision = collisions ? collisions[packageName] : null;
+/** Whether this finding is a known package-name collision. */
+function packageCollision(finding, product, products, options) {
+    const collision = PACKAGE_COLLISIONS[stringOf(finding?.package)];
     if (!collision) {
         return false;
     }
-    return tokens(product?.vendor || "").some((token) =>
-            tokenMatches(token, collision.vendor))
-        && tokens(product?.product || "").some((token) =>
-            tokenMatches(token, collision.product));
+    if (collision.ecosystem
+            && ecosystemOf(finding, options) !== collision.ecosystem) {
+        return false;
+    }
+    if (collision.major !== undefined) {
+        const version = parseVersion(finding?.version);
+        if (!version || version.components[0] !== collision.major) {
+            return false;
+        }
+    }
+    if (collision.vendor
+            && !tokens(product?.vendor || "").some((token) =>
+                tokenMatches(token, collision.vendor))) {
+        return false;
+    }
+    if (!tokens(product?.product || "").some((token) =>
+            tokenMatches(token, collision.product))) {
+        return false;
+    }
+    if (Array.isArray(collision.companions) && collision.companions.length > 0) {
+        const found = collision.companions.some((name) =>
+            (products || []).some((entry) =>
+                containsTokens(tokens(name), tokens(entry?.product || ""))));
+        if (!found) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /**
@@ -614,7 +684,12 @@ export function parseRanges(versions) {
             endIncluding: null,
             endExcluding: null,
         };
-        const exact = cleanIdentity(entry.version);
+        const rawVersion = cleanIdentity(entry.version);
+        const constraint = /^(<=|>=|=<|=>|==|=|<|>)\s*(.+)$/.exec(rawVersion || "");
+        const operator = constraint
+            ? ({ "=<": "<=", "=>": ">=" }[constraint[1]] || constraint[1])
+            : "";
+        const version = constraint ? cleanIdentity(constraint[2]) : rawVersion;
         if (cleanIdentity(entry.lessThan)) {
             range.endExcluding = String(entry.lessThan).trim();
         }
@@ -627,18 +702,35 @@ export function parseRanges(versions) {
         if (cleanIdentity(entry.versionStartExcluding)) {
             range.startExcluding = String(entry.versionStartExcluding).trim();
         }
-        if (exact && parseVersion(exact)) {
-            // CVE 5.0 pairs `version` with `lessThan`/`lessThanOrEqual` to
-            // describe a range; `version` alone is a single affected version.
-            if (
+        if (version && parseVersion(version)) {
+            if (operator === "<") {
+                range.endExcluding = range.endExcluding ?? version;
+            } else if (operator === "<=") {
+                range.endIncluding = range.endIncluding ?? version;
+            } else if (operator === ">") {
+                range.startExcluding = range.startExcluding ?? version;
+            } else if (operator === ">=") {
+                range.startIncluding = range.startIncluding ?? version;
+            } else if (operator === "=" || operator === "==") {
+                if (
+                    !range.startIncluding &&
+                    !range.startExcluding &&
+                    !range.endIncluding &&
+                    !range.endExcluding
+                ) {
+                    range.exact = version;
+                }
+            } else if (
                 range.startIncluding ||
                 range.startExcluding ||
                 range.endIncluding ||
                 range.endExcluding
             ) {
-                range.startIncluding = range.startIncluding ?? exact;
+                // CVE 5.0 pairs `version` with `lessThan`/`lessThanOrEqual` to
+                // describe a range; `version` alone is a single affected version.
+                range.startIncluding = range.startIncluding ?? version;
             } else {
-                range.exact = exact;
+                range.exact = version;
             }
         }
         if (
@@ -945,6 +1037,22 @@ function trackerFixApplies(tracker, installed) {
 }
 
 /**
+ * Whether the tracker's master verdict predates a closed security issue and
+ * the installed package. A closed issue plus a newer installed package means
+ * the tracker's cached "master affected" value is stale, not a conflict with
+ * the CVE range.
+ */
+function staleTrackerMaster(finding, tracker) {
+    if (tracker?.issue_state !== "closed") {
+        return false;
+    }
+    const installed = parseVersion(finding?.version);
+    const master = parseVersion(tracker?.master_version);
+    return !!installed && !!master
+        && compareVersions(installed, master) > 0;
+}
+
+/**
  * Classify a single finding.
  *
  * @param {any} finding
@@ -1038,10 +1146,10 @@ export function verdictFor(finding, cve, options = {}) {
         identity: best.relation,
     };
 
-    // 4b. A known language-ecosystem package can share a name with a C/GNU
-    // project without being that project or a binding to it. GNU Tar is the
-    // motivating case: Hackage tar 0.7.2.0 is not affected by GNU Tar CVEs.
-    if (languagePackageCollision(finding, best.product, options)) {
+    // 4b. Known package-name collisions. Hackage tar is not GNU Tar, the
+    // Thunderbolt daemon is not Puppet Bolt and the POSIX shell is not
+    // Plotly Dash.
+    if (packageCollision(finding, best.product, cve.products, options)) {
         return result("suppressed", ["identity-mismatch"], identity);
     }
 
@@ -1109,7 +1217,8 @@ export function verdictFor(finding, cve, options = {}) {
         const versionResult = evaluateRanges(finding?.version ?? "",
             best.product.ranges);
         if (versionResult === "not-affected") {
-            if (tracker.master_status === "affected") {
+            if (tracker.master_status === "affected"
+                    && !staleTrackerMaster(finding, tracker)) {
                 return result("unverified", ["version-conflict-with-tracker"],
                     identity);
             }
@@ -1126,7 +1235,8 @@ export function verdictFor(finding, cve, options = {}) {
         return result("confirmed", ["version-in-range"], identity);
     }
     if (versionResult === "not-affected") {
-        if (tracker.master_status === "affected") {
+        if (tracker.master_status === "affected"
+                && !staleTrackerMaster(finding, tracker)) {
             return result("unverified", ["version-conflict-with-tracker"], identity);
         }
         return result("suppressed", ["version-not-affected"], identity);
