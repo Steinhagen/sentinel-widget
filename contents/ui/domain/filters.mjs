@@ -75,7 +75,9 @@ export function matches(row, filters) {
     }
     if (value.package) {
         const needle = String(value.package).trim().toLowerCase();
-        if (String(row.package || "").toLowerCase().indexOf(needle) === -1) {
+        const packages = String(row.packageLabel || "")
+            + " " + String(row.package || "");
+        if (packages.toLowerCase().indexOf(needle) === -1) {
             return false;
         }
     }

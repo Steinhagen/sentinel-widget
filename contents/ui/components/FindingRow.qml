@@ -40,6 +40,12 @@ PlasmaComponents3.ItemDelegate {
     readonly property alias hideButton: hideButton
 
     readonly property var fix: root.rowData ? root.rowData.fix : null
+    // The cell shows the Nixpkgs attribute (taglib_1) when the derivation
+    // pname (taglib) differs, so a legacy package is not mistaken for the
+    // default attribute of the same name.
+    readonly property string packageName: root.rowData
+        ? (root.rowData.packageLabel || root.rowData.package_attribute
+            || root.rowData.package || "") : ""
     readonly property string fixText: root.rowData && root.labels
         ? root.labels.fixText(root.rowData.fix) : ""
     readonly property string originChain: root.rowData && root.rowData.origin
@@ -159,7 +165,7 @@ PlasmaComponents3.ItemDelegate {
     }
 
     Accessible.name: root.rowData && root.labels
-        ? root.labels.rowAccessibleName(root.rowData.id, root.rowData.package, root.rowData.severityText)
+        ? root.labels.rowAccessibleName(root.rowData.id, root.packageName, root.rowData.severityText)
         : ""
     Accessible.description: {
         const parts = [];
@@ -241,7 +247,8 @@ PlasmaComponents3.ItemDelegate {
                     spacing: Kirigami.Units.smallSpacing
 
                     PlasmaComponents3.Label {
-                        text: root.rowData ? (root.rowData.package || "—") : "—"
+                        objectName: "packageLabel"
+                        text: root.packageName || "—"
                         font.family: Kirigami.Theme.smallFont.family
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         font.bold: true
@@ -268,13 +275,13 @@ PlasmaComponents3.ItemDelegate {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (root.rowData && root.rowData.package) {
-                            root.filterPackageRequested(root.rowData.package);
+                        if (root.rowData && root.packageName.length > 0) {
+                            root.filterPackageRequested(root.packageName);
                         }
                     }
 
                     QQC2.ToolTip.text: root.labels && root.rowData
-                        ? root.labels.filterPackageTooltip(root.rowData.package)
+                        ? root.labels.filterPackageTooltip(root.packageName)
                         : ""
                     QQC2.ToolTip.visible: containsMouse
                         && QQC2.ToolTip.text.length > 0

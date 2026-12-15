@@ -136,6 +136,20 @@ test("stamp and package helpers", () => {
     );
 });
 
+test("package attributes are normalized and counted as the package", () => {
+    const report = normalizeReport({
+        vulnerabilities: [
+            { id: "CVE-2023-47466", package: "taglib", package_attribute: "taglib_1" },
+            { id: "CVE-2023-47467", package: "taglib", package_attribute: "taglib_1" },
+            { id: "CVE-2023-47468", package: "zlib" }
+        ]
+    });
+    assert.equal(report.vulnerabilities[0].package_attribute, "taglib_1");
+    assert.equal(report.vulnerabilities[1].package_attribute, "taglib_1");
+    assert.equal(report.packagesAffected, 2);
+    assert.equal(countPackages(report.vulnerabilities), 2);
+});
+
 test("the fixture normalizes origins and tracker fields", () => {
     const item = v7.vulnerabilities.find((v) => v.id === "CVE-2026-111497");
     assert.equal(item.id, "CVE-2026-111497");

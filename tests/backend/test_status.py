@@ -92,6 +92,74 @@ class MatchPackageTests(unittest.TestCase):
         self.assertEqual(STATUS.match_package(PACKAGES, "curl", "8.0"), (None, None))
 
 
+PACKAGE_ATTRS = {
+    "taglib": {
+        "1.13.1": ["taglib_1"],
+        "2.2.1": ["taglib"],
+    },
+    "ffmpeg": {
+        "8.1.3": ["ffmpeg_8"],
+        "9.0.2": ["ffmpeg_9", "ffmpeg"],
+    },
+    "mariadb-connector-c": {
+        "3.1.21": ["libmysqlclient_3_1", "mariadb-connector-c_3_1"],
+    },
+    "ruby": {
+        "4.0.10": ["ruby_3_5", "ruby_4_0"],
+    },
+}
+
+
+class PackageAttributeTests(unittest.TestCase):
+    def test_a_legacy_attribute_is_not_mistaken_for_the_default(self):
+        self.assertEqual(
+            STATUS.resolve_package_attribute(PACKAGE_ATTRS, "taglib", "1.13.1"),
+            "taglib_1")
+        self.assertEqual(
+            STATUS.resolve_package_attribute(PACKAGE_ATTRS, "taglib", "2.2.1"),
+            "taglib")
+
+    def test_a_plain_attribute_wins_when_it_has_the_same_version(self):
+        self.assertEqual(
+            STATUS.resolve_package_attribute(PACKAGE_ATTRS, "ffmpeg", "9.0.2"),
+            "ffmpeg")
+
+    def test_aliases_are_disambiguated_by_the_package_prefix_or_version(self):
+        self.assertEqual(
+            STATUS.resolve_package_attribute(
+                PACKAGE_ATTRS, "mariadb-connector-c", "3.1.21"),
+            "mariadb-connector-c_3_1")
+        self.assertEqual(
+            STATUS.resolve_package_attribute(PACKAGE_ATTRS, "ruby", "4.0.10"),
+            "ruby_4_0")
+
+    def test_unknown_packages_have_no_attribute(self):
+        self.assertEqual(
+            STATUS.resolve_package_attribute(PACKAGE_ATTRS, "curl", "8.0"), "")
+
+    def test_annotation_only_adds_a_different_attribute(self):
+        items = [
+            {"package": "taglib", "version": "1.13.1"},
+            {"package": "taglib", "version": "2.2.1"},
+        ]
+        self.assertEqual(
+            STATUS.annotate_package_attributes(items, PACKAGE_ATTRS), 1)
+        self.assertEqual(items[0].get("package_attribute"), "taglib_1")
+        self.assertNotIn("package_attribute", items[1])
+
+    def test_cached_index_is_reused_for_the_same_revision(self):
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(STATUS, "CACHE_DIR", directory), \
+                mock.patch.object(STATUS, "build_package_attrs",
+                                  return_value=PACKAGE_ATTRS) as build:
+            rev = "a" * 40
+            first = STATUS.package_attrs_for_revision(rev)
+            second = STATUS.package_attrs_for_revision(rev)
+            self.assertEqual(first, PACKAGE_ATTRS)
+            self.assertEqual(second, PACKAGE_ATTRS)
+            build.assert_called_once_with(rev)
+
+
 OPENSSL_NIX = (
     "https://github.com/NixOS/nixpkgs/blob/0123456789abcdef0123456789abcdef01234567/"
     "pkgs/development/libraries/openssl/default.nix#L1"

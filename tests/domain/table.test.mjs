@@ -31,6 +31,21 @@ test("a view row carries display data and tokens", () => {
     assert.ok(row.originSearch.includes("imagemagick"));
 });
 
+test("a versioned Nixpkgs attribute labels the package", () => {
+    const row = buildFindingRow({
+        id: "CVE-2023-47466",
+        package: "taglib",
+        package_attribute: "taglib_1",
+        version: "1.13.1",
+        severity: 2.9
+    }, context);
+    assert.equal(row.package, "taglib");
+    assert.equal(row.packageAttribute, "taglib_1");
+    assert.equal(row.packageLabel, "taglib_1");
+    assert.equal(valueOf(row, "package"), "taglib_1");
+    assert.ok(row.searchText.includes("taglib_1"));
+});
+
 test("a finding source overrides the report source", () => {
     const shown = buildFindingRow({
         id: "CVE-2026-0002",

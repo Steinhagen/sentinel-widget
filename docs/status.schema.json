@@ -52,6 +52,7 @@
       "properties": {
         "id": { "type": "string" },
         "package": { "type": "string" },
+        "package_attribute": { "type": "string" },
         "version": { "type": "string" },
         "severity": { "type": ["number", "null"] },
         "url": { "type": "string" },

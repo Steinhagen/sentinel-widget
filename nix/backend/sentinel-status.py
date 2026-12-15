@@ -141,6 +141,26 @@ SYSTEM_NIXPKGS_REV = os.environ.get("SENTINEL_NIXPKGS_REV", "").strip()
 SYSTEM_NIXPKGS_FLAKE = (
     os.environ.get("SENTINEL_NIXPKGS_FLAKE", "nixpkgs").strip() or "nixpkgs"
 )
+# Nixpkgs attribute names are not part of a store path: the scanner reports a
+# derivation's pname (taglib) even when the system evaluated taglib_1. A small
+# cached index maps (pname, version) to the attribute(s) a Nixpkgs revision
+# exposes. SENTINEL_NIXPKGS_SOURCE can point at an already unpacked Nixpkgs
+# checkout; otherwise the helper fetches the pinned revision.
+CACHE_DIR = os.environ.get(
+    "SENTINEL_CACHE_DIR", "/var/cache/sentinel"
+).strip()
+NIX_INSTANTIATE = os.environ.get(
+    "SENTINEL_NIX_INSTANTIATE", "nix-instantiate"
+).strip()
+PACKAGE_ATTR_HELPER = os.environ.get(
+    "SENTINEL_PACKAGE_ATTR_HELPER", ""
+).strip() or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "package-attrs.nix"
+)
+PACKAGE_ATTR_SOURCE = os.environ.get(
+    "SENTINEL_NIXPKGS_SOURCE", ""
+).strip()
+PACKAGE_ATTR_TIMEOUT = 300
 STAGING_BRANCHES = ("staging-next", "staging")
 # How long a probed ref (branch head or channel revision) is trusted. Staging
 # moves slowly (one cycle is weeks); a channel pointer is re-resolved more
@@ -318,6 +338,199 @@ def parse_findings(rows):
         for severity, row in parsed
     ]
     return findings, maxsev, packages_affected, severity_counts, vulnerabilities
+
+
+def _clean_package_attr_index(data):
+    """Keep only the pname -> version -> attribute mapping we can use."""
+    if not isinstance(data, dict):
+        return {}
+    index = {}
+    for package, versions in data.items():
+        if not isinstance(package, str) or not isinstance(versions, dict):
+            continue
+        by_version = {}
+        for version, attrs in versions.items():
+            if not isinstance(version, str) or not isinstance(attrs, list):
+                continue
+            names = [
+                attr for attr in attrs
+                if isinstance(attr, str) and attr
+            ]
+            if names:
+                by_version[version] = list(dict.fromkeys(names))
+        if by_version:
+            index[package] = by_version
+    return index
+
+
+def load_package_attrs(path):
+    try:
+        with open(path) as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return None
+    index = _clean_package_attr_index(data)
+    return index or None
+
+
+def build_package_attrs(rev):
+    """Evaluate one Nixpkgs revision into pname/version -> attribute names."""
+    if not GIT_REVISION_RE.match(rev) or not os.path.isfile(PACKAGE_ATTR_HELPER):
+        return None
+    command = [
+        NIX_INSTANTIATE, "--eval", "--strict", "--json",
+        PACKAGE_ATTR_HELPER, "--argstr", "rev", rev,
+    ]
+    if PACKAGE_ATTR_SOURCE:
+        command += ["--argstr", "source", PACKAGE_ATTR_SOURCE]
+    try:
+        completed = subprocess.run(
+            command, capture_output=True, text=True, check=False,
+            timeout=PACKAGE_ATTR_TIMEOUT,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        print(
+            "WARN     Package attributes: cannot run %s: %s"
+            % (NIX_INSTANTIATE, error),
+            file=sys.stderr,
+        )
+        return None
+    if completed.returncode != 0:
+        detail = [line for line in (completed.stderr or "").splitlines() if line]
+        print(
+            "WARN     Package attributes: cannot read Nixpkgs %s: %s"
+            % (rev[:7], detail[-1] if detail else "exit %d" % completed.returncode),
+            file=sys.stderr,
+        )
+        return None
+    try:
+        data = json.loads(completed.stdout)
+    except ValueError as error:
+        print(
+            "WARN     Package attributes: invalid output for %s: %s"
+            % (rev[:7], error),
+            file=sys.stderr,
+        )
+        return None
+    index = _clean_package_attr_index(data)
+    return index or None
+
+
+def package_attrs_for_revision(rev):
+    """The cached attribute index for the scanned system's Nixpkgs revision."""
+    if not GIT_REVISION_RE.match(rev):
+        return {}
+    path = os.path.join(CACHE_DIR, "nixpkgs-attrs-%s.json" % rev) if CACHE_DIR else ""
+    if path:
+        cached = load_package_attrs(path)
+        if cached:
+            return cached
+    print(
+        "INFO     Package attributes: reading Nixpkgs %s" % rev[:7],
+        file=sys.stderr,
+    )
+    index = build_package_attrs(rev)
+    if not index:
+        return {}
+    if path:
+        try:
+            os.makedirs(CACHE_DIR, exist_ok=True)
+            temporary = path + ".tmp"
+            with open(temporary, "w") as handle:
+                json.dump(index, handle, ensure_ascii=False)
+                handle.write("\n")
+            os.replace(temporary, path)
+        except OSError as error:
+            print(
+                "WARN     Package attributes: cannot cache %s: %s" % (path, error),
+                file=sys.stderr,
+            )
+    return index
+
+
+def _attr_matches_version(attr, package, version):
+    """Whether a versioned attribute suffix matches the installed version."""
+    prefix = package + "_"
+    if not attr.startswith(prefix):
+        return False
+    suffix = attr[len(prefix):]
+    if not re.fullmatch(r"[0-9]+(?:_[0-9]+)*", suffix):
+        return False
+    attr_parts = suffix.split("_")
+    version_parts = re.findall(r"[0-9]+", str(version or ""))
+    if len(attr_parts) > len(version_parts):
+        return False
+    return all(
+        int(attr_parts[index]) == int(version_parts[index])
+        for index in range(len(attr_parts))
+    )
+
+
+def resolve_package_attribute(index, package, version):
+    """The Nixpkgs attribute a finding's pname/version corresponds to."""
+    if not isinstance(index, dict) or not package or not version:
+        return ""
+    versions = index.get(package)
+    if not isinstance(versions, dict):
+        return ""
+    attributes = versions.get(version)
+    if not isinstance(attributes, list):
+        return ""
+    attributes = [
+        attr for attr in attributes
+        if isinstance(attr, str) and attr
+    ]
+    if not attributes:
+        return ""
+    # A plain attribute means the displayed pname already is the attribute.
+    if package in attributes:
+        return package
+    if len(attributes) == 1:
+        return attributes[0]
+    prefixed = [
+        attr for attr in attributes
+        if attr.startswith(package + "_")
+    ]
+    if len(prefixed) == 1:
+        return prefixed[0]
+    versioned = [
+        attr for attr in prefixed
+        if _attr_matches_version(attr, package, version)
+    ]
+    if len(versioned) == 1:
+        return versioned[0]
+    return ""
+
+
+def annotate_package_attributes(vulnerabilities, index):
+    """Attach the Nixpkgs attribute when it differs from the derivation pname."""
+    if not index:
+        return 0
+    annotated = 0
+    for item in vulnerabilities:
+        item.pop("package_attribute", None)
+        attribute = resolve_package_attribute(
+            index, item.get("package"), item.get("version"))
+        if attribute and attribute != item.get("package"):
+            item["package_attribute"] = attribute
+            annotated += 1
+    return annotated
+
+
+def annotate_package_attributes_for_report(vulnerabilities):
+    if not vulnerabilities or not GIT_REVISION_RE.match(SYSTEM_NIXPKGS_REV):
+        return 0
+    index = package_attrs_for_revision(SYSTEM_NIXPKGS_REV)
+    if not index:
+        return 0
+    annotated = annotate_package_attributes(vulnerabilities, index)
+    if annotated:
+        print(
+            "INFO     Package attributes: %d finding(s) use a versioned attribute"
+            % annotated,
+            file=sys.stderr,
+        )
+    return annotated
 
 
 def load_tracker_cache(path):
@@ -1482,6 +1695,10 @@ def annotate_tracker(vulnerabilities, entries, complete, fetched=0, failures=0,
         else:
             applicability = ""
             applicability_reason = ""
+        # The tracker knows attribute paths for nested packages the top-level
+        # pname/version index cannot see (e.g. python313Packages.foo).
+        if matched and not item.get("package_attribute") and matched != item.get("package"):
+            item["package_attribute"] = matched
         branch_status, branch_version, branch_src = master_status(branches)
         master_source = "tracker" if branch_status in ("affected", "unaffected") else None
         master_range = None
@@ -1562,7 +1779,7 @@ def tracker_state_digest(status):
     tracker.pop("updated_at", None)
     items = [
         [item.get("id"), item.get("package"), item.get("version"),
-         item.get("tracker")]
+         item.get("package_attribute"), item.get("tracker")]
         for item in (status.get("vulnerabilities") or [])
     ]
     return json.dumps(
@@ -2268,6 +2485,12 @@ def scan_mode(report, status, log, rc, evidence_path=""):
     # from package names.
     if vulnerabilities:
         annotate_origins(vulnerabilities, evidence_path)
+        annotate_package_attributes_for_report(vulnerabilities)
+    packages_affected = len({
+        item.get("package_attribute") or item.get("package")
+        for item in vulnerabilities
+        if item.get("package_attribute") or item.get("package")
+    })
     data = {
         "schema_version": 7,
         "state": state,

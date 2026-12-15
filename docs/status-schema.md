@@ -34,7 +34,7 @@ Current schema version: **7**.
 | `state` | string | `secure`, `vulnerable`, `warn`, `unknown` |
 | `findings` | number | Total finding count |
 | `max_severity` | number | Highest CVSS score, 0 when unknown |
-| `packages_affected` | number | Optional; the applet falls back to distinct packages |
+| `packages_affected` | number | Optional; distinct `package_attribute` (else `package`) values |
 | `severity_counts` | object | `critical`, `high`, `medium`, `low`, `unknown` |
 | `scanned_at` | string | Legacy human-readable timestamp |
 | `scanned_at_iso` | string | ISO-8601 timestamp, preferred |
@@ -51,7 +51,8 @@ Legacy compatibility:
 
 - `top` is accepted when `vulnerabilities` is absent.
 - `severity_counts` is computed from the findings when absent.
-- `packages_affected` is computed from distinct `package` values when absent.
+- `packages_affected` is computed from distinct `package_attribute` (else
+  `package`) values when absent.
 - Timestamps fall back to `scanned_at_epoch`, `scanned_at_iso`,
   `scanned_at`, then a `YYYY-MM-DD HH:MM` local-time parse.
 
@@ -60,7 +61,8 @@ Legacy compatibility:
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | string | CVE or OSV id |
-| `package` | string | Vulnerable package |
+| `package` | string | Vulnerable package (the derivation's pname) |
+| `package_attribute` | string | Optional Nixpkgs attribute when it differs from `package`, e.g. `taglib_1` for `package: "taglib"` |
 | `version` | string | Installed version |
 | `severity` | number/null | CVSS score; `0`, null or missing means unknown |
 | `url` | string | Vulnerability database link |
@@ -74,6 +76,14 @@ Legacy compatibility:
 | `verdict_reasons` | array | Optional reason tokens, e.g. `version-not-affected`, `tracker-fixed`, `binding-library-unaffected`, `ecosystem-mismatch` |
 | `verdict_vendor` | string | CVE vendor, shown in the triage tooltip |
 | `verdict_product` | string | CVE product, shown in the triage tooltip |
+
+`package_attribute` is the Nixpkgs attribute the system actually evaluated. Nix
+store paths only carry the derivation name (`taglib-1.13.1`), so the scanner
+sees `taglib`; both the default `taglib` (2.x) and the legacy `taglib_1`
+(1.13.1) use `pname = "taglib"`. The backend resolves the scanned Nixpkgs
+revision to recover the attribute and the applet shows it in place of the
+pname. The finding keeps `package` unchanged so tracker matching, triage and
+ignore entries continue to use the upstream package identity.
 
 ### `source`
 

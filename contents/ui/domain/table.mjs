@@ -48,6 +48,8 @@ export function buildFindingRow(finding, context) {
     row.severityText = formatScore(source.severity);
     row.severityBold = isBold(source.severity);
     row.package = String(source.package || "");
+    row.packageAttribute = String(source.package_attribute || "");
+    row.packageLabel = row.packageAttribute || row.package;
     row.version = String(source.version || "");
     row.id = String(source.id || "");
     row.url = String(source.url || "");
@@ -79,6 +81,8 @@ export function buildFindingRow(finding, context) {
     const haystack = [
         row.id,
         row.package,
+        row.packageAttribute,
+        row.packageLabel,
         row.version,
         row.severityText,
         row.scanners.join(", "),
@@ -118,7 +122,7 @@ export function valueOf(row, key) {
     case "cve":
         return row.id;
     case "package":
-        return row.package;
+        return row.packageLabel;
     case "origin":
         return row.originSearch;
     case "source":
@@ -176,7 +180,7 @@ export function rowGroupKeyOf(row, groupBy) {
     case "priority":
         return row.severityBand || "unknown";
     case "package":
-        return row.package || "";
+        return row.packageLabel || "";
     case "origin":
         return row.origin && row.origin.groupKey ? row.origin.groupKey : "";
     case "cve":

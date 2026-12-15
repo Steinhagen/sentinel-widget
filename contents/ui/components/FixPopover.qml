@@ -103,7 +103,10 @@ Rectangle {
 
                         PlasmaComponents3.Label {
                             Layout.fillWidth: true
-                            text: root.row ? (root.row.package || "—") : "—"
+                            text: root.row
+                                ? (root.row.packageLabel || root.row.package_attribute
+                                    || root.row.package || "—")
+                                : "—"
                             color: root.theme ? root.theme.textColor : Kirigami.Theme.textColor
                             font.family: Kirigami.Theme.smallFont.family
                             font.pointSize: Kirigami.Theme.smallFont.pointSize + 2

@@ -7,6 +7,9 @@ QQC2.Menu {
     property var rowData: null
     property var labels: null
     property bool hiddenMode: false
+    readonly property string packageName: root.rowData
+        ? (root.rowData.packageLabel || root.rowData.package_attribute
+            || root.rowData.package || "") : ""
 
     signal filterPackageRequested(string packageName)
     signal filterOriginRequested(string originName)
@@ -19,10 +22,10 @@ QQC2.Menu {
     signal restoreRequested(var finding)
 
     QQC2.MenuItem {
-        text: root.labels ? root.labels.showAllForPackage(root.rowData ? root.rowData.package : "") : ""
+        text: root.labels ? root.labels.showAllForPackage(root.packageName) : ""
         icon.name: "view-filter"
-        enabled: !!(root.rowData && root.rowData.package)
-        onTriggered: root.filterPackageRequested(root.rowData.package)
+        enabled: root.packageName.length > 0
+        onTriggered: root.filterPackageRequested(root.packageName)
     }
 
     QQC2.MenuItem {
@@ -65,8 +68,8 @@ QQC2.Menu {
     QQC2.MenuItem {
         text: root.labels ? root.labels.copyPackageText() : ""
         icon.name: "edit-copy"
-        enabled: !!(root.rowData && root.rowData.package)
-        onTriggered: root.copyRequested(root.rowData.package)
+        enabled: root.packageName.length > 0
+        onTriggered: root.copyRequested(root.packageName)
     }
 
     QQC2.MenuItem {
@@ -77,10 +80,10 @@ QQC2.Menu {
     }
 
     QQC2.MenuItem {
-        text: root.labels ? root.labels.searchNixpkgsText(root.rowData ? root.rowData.package : "") : ""
+        text: root.labels ? root.labels.searchNixpkgsText(root.packageName) : ""
         icon.name: "edit-find"
-        enabled: !!(root.rowData && root.rowData.package)
-        onTriggered: root.nixpkgsSearchRequested(root.rowData.package)
+        enabled: root.packageName.length > 0
+        onTriggered: root.nixpkgsSearchRequested(root.packageName)
     }
 
     QQC2.MenuSeparator {}

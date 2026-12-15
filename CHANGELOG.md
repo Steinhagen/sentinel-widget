@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Finding rows now show the Nixpkgs attribute the system evaluated when it
+  differs from the derivation pname, for example `taglib_1` for the legacy
+  TagLib 1.13.1 that VLC pulls in instead of the default `taglib`. The backend
+  resolves the scanned Nixpkgs revision once per revision and caches the
+  index; filters, search, grouping, copy and Nixpkgs search use the shown
+  attribute. Tracker matching, triage and ignore lists keep the upstream
+  package identity.
 - Add a **Fără / Exclude** filter to the filter popup. It removes rows whose
   searchable text contains the term and composes with search, package, origin,
   severity and other filters; the active-filter bar shows a removable chip.

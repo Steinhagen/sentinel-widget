@@ -218,7 +218,7 @@ QtObject {
         const seen = {};
         const list = vm.displayFindings;
         for (let i = 0; i < list.length; ++i) {
-            const name = list[i].package;
+            const name = list[i].package_attribute || list[i].package;
             if (name) {
                 seen[name] = true;
             }

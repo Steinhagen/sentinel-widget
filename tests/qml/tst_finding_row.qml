@@ -89,4 +89,17 @@ TestCase {
         spy.destroy();
         row.hiddenMode = false;
     }
+
+    function test_package_attribute_is_shown_instead_of_the_pname() {
+        const original = row.rowData;
+        row.rowData = Object.assign({}, testCase.sampleRow, {
+            package: "taglib",
+            package_attribute: "taglib_1"
+        });
+        compare(row.packageName, "taglib_1");
+        const label = findChild(row, "packageLabel");
+        verify(label !== null);
+        compare(label.text, "taglib_1");
+        row.rowData = original;
+    }
 }

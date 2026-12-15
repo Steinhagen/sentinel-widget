@@ -64,6 +64,7 @@ export function normalizeFinding(raw) {
 
     finding.id = stringOf(source.id);
     finding.package = stringOf(source.package);
+    finding.package_attribute = stringOf(source.package_attribute);
     finding.version = stringOf(source.version);
     finding.url = stringOf(source.url);
     finding.scanners = arrayOf(source.scanners).map(String);
@@ -149,7 +150,8 @@ export function normalizeSeverityCounts(raw, vulnerabilities) {
 export function countPackages(vulnerabilities) {
     const seen = {};
     for (let i = 0; i < vulnerabilities.length; ++i) {
-        const name = vulnerabilities[i].package;
+        const name = vulnerabilities[i].package_attribute
+            || vulnerabilities[i].package;
         if (name) {
             seen[name] = true;
         }

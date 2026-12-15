@@ -461,7 +461,9 @@ QtObject {
         } else if (status === "unknown") {
             lines.push(i18n("Nixpkgs master status unknown (version %1)", version));
         } else if (status === "unmatched") {
-            lines.push(i18n("No nixpkgs master verdict for %1.", row.package || ""));
+            lines.push(i18n("No nixpkgs master verdict for %1.",
+                row.packageLabel || row.package_attribute
+                    || row.package || ""));
             const covered = tracker.suggestion_packages || [];
             if (covered.length > 0) {
                 const shown = covered.slice(0, 6);

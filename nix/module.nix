@@ -37,6 +37,12 @@ let
     # component evidence into "introduced by" chains.
     "SENTINEL_NIX_STORE=${pkgs.nix}/bin/nix-store"
     "SENTINEL_ORIGIN_ROOT=/run/current-system"
+    # Resolve derivation pnames to the Nixpkgs attribute the system actually
+    # evaluated (taglib_1, ffmpeg_8, ...) from the scanned revision. The index
+    # is cached under /var/cache/sentinel so it is built once per revision.
+    "SENTINEL_CACHE_DIR=${cacheDir}"
+    "SENTINEL_NIX_INSTANTIATE=${pkgs.nix}/bin/nix-instantiate"
+    "SENTINEL_PACKAGE_ATTR_HELPER=${./backend/package-attrs.nix}"
   ] ++ lib.optional (cfg.channel != null) "SENTINEL_SYSTEM_CHANNEL=${cfg.channel}"
     ++ lib.optional (appletConfig != null) "SENTINEL_APPLET_CONFIG=${appletConfig}";
 

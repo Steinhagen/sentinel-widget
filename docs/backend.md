@@ -54,6 +54,29 @@ The applet starts the scan with `systemctl start --no-block sentinel.service`;
 the module’s polkit rule allows `wheel` users to do that without a password
 prompt.
 
+## Package attributes
+
+Nix store paths carry a derivation name (`taglib-1.13.1`), not the Nixpkgs
+attribute that produced it. Many attributes share a pname: both `taglib`
+(2.x) and `taglib_1` (1.13.1) have `pname = "taglib"`, and VLC evaluates
+`taglib_1`. A finding whose row just said `taglib` would therefore look like it
+belongs to the default package even though that version is not affected.
+
+After a scan the backend evaluates the scanned Nixpkgs revision once into a
+small `(pname, version) -> attribute` index and stores it under
+`/var/cache/sentinel/nixpkgs-attrs-<rev>.json`. It only forces top-level
+attributes that carry a `_<version>` suffix, plus their plain counterparts, so
+it stays cheap. Findings whose attribute differs from the pname get a
+`package_attribute` field; for example `taglib` 1.13.1 becomes `taglib_1`.
+The applet displays that field (and falls back to a tracker-matched attribute
+for nested packages such as `python313Packages.foo`). The original `package`
+stays in the status file for tracker matching, triage and ignore lists.
+
+The service passes the Nixpkgs revision and the Nix binary. If the revision
+cannot be fetched or evaluated, the scan still succeeds and rows keep showing
+the pname. Set `SENTINEL_NIXPKGS_SOURCE` to an already unpacked Nixpkgs tree
+to avoid fetching it.
+
 ## Tracker package attributes
 
 A tracker suggestion can cover several nixpkgs attributes: `ffmpeg`,

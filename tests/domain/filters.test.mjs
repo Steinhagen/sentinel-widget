@@ -60,6 +60,18 @@ test("package and origin drill-down use substrings", () => {
     assert.ok(apply(rows, { package: "brot", origin: "imagemagick" }).length >= 1);
 });
 
+test("package drill-down also matches the displayed Nixpkgs attribute", () => {
+    const attributed = buildRows([{
+        id: "CVE-2023-47466",
+        package: "taglib",
+        package_attribute: "taglib_1",
+        version: "1.13.1"
+    }], { checked: {} });
+    assert.equal(apply(attributed, { package: "taglib_1" }).length, 1);
+    assert.equal(apply(attributed, { package: "taglib" }).length, 1);
+    assert.equal(apply(attributed, { package: "taglib_2" }).length, 0);
+});
+
 test("exclude removes rows containing the term and composes with search", () => {
     const excluded = apply(rows, { exclude: "ffmpeg" });
     assert.ok(excluded.length < rows.length);
