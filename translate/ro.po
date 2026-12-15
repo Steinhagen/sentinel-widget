@@ -864,6 +864,10 @@ msgid "The Nixpkgs tracker reports the installed version as fixed."
 msgstr "Trackerul Nixpkgs raportează versiunea instalată ca remediată."
 
 #: contents/ui/components/Labels.qml
+msgid "The tracker issue is closed and the installed version is newer than the tracker's master version."
+msgstr "Problema din tracker este închisă, iar versiunea instalată este mai nouă decât versiunea master din tracker."
+
+#: contents/ui/components/Labels.qml
 msgid "You ignored this finding."
 msgstr "Ați ignorat această constatare."
 

@@ -34,7 +34,10 @@ can be reviewed and, later, adopted by the backend.
    confirms the CVE's identity, but not the installed version: the pass still
    checks the tracker's channel fix and the CVE range (see below). A tracker
    fix that covers the installed version suppresses (`tracker-fixed`), and an
-   installed version outside the range suppresses (`version-not-affected`).
+   installed version outside the range suppresses (`version-not-affected`). A
+   closed tracker issue whose master version predates the installed package is
+   stale and suppresses (`tracker-stale`); the comparison understands Nixpkgs
+   revision suffixes (`2.44-79`) and OpenSSH patch levels (`10.6p2`).
 2. **Ecosystem advisories.** Findings whose id is an `OSV-*` advisory are
    confirmed: OSV entries are keyed by package name and ecosystem, not by a CPE
    product string.
@@ -217,6 +220,21 @@ vendor/product; no table update is needed for that case.
   handles Haskell `filelock` vs Python `filelock`, Haskell `regex` vs the Rust
   `regex` crate, and the Go toolchain `go` vs the ecies Go module.
 
+**Closed tracker issues older than the installed package.**
+
+- Findings: `glibc` 2.44-79 (CVE-2026-0861 and the other closed glibc issues),
+  `libssh` 0.12.2 (CVE-2026-59843 and the other closed libssh issues), and
+  `openssh` 10.6p2 (CVE-2026-3497).
+- Tracker: the issue is closed and the installed package is newer than the
+  tracker master version (`2.40-66` / `2.42-84`, `0.12.0`, `10.2p1`).
+- Rule: `tracker-stale`. The comparison understands the Nixpkgs revision
+  suffix (`2.44-79`) and OpenSSH's patch level (`10.6p2`).
+- Verdict: `suppressed` / `tracker-stale`.
+- Why: the tracker suggestion still says `published`, but a closed issue with
+  an older master version no longer describes the installed package. Open
+  tracker issues (for example CVE-2026-84243 and CVE-2026-13757) are not
+  cleared by this rule.
+
 **CVE-2026-111497 — scanner flags a fixed brotli.**
 
 - Finding: `brotli` 1.2.1; the CVE affects 1.0.3–1.2.0 and is fixed in 1.2.1.
@@ -242,6 +260,7 @@ The applet maps these tokens to tooltip text in `Labels.qml`.
 | --- | --- | --- |
 | `tracker-published`, `tracker-accepted` | confirmed | The tracker confirmed the identity; the installed version did not clear it |
 | `tracker-fixed` | suppressed | The tracker fix on the system channel covers the installed version |
+| `tracker-stale` | suppressed | The tracker issue is closed and the installed version is newer than the tracker master version |
 | `tracker-rejected`, `tracker-unaffected` | suppressed | The tracker rejected the match or the version |
 | `osv-advisory` | confirmed | The finding is an OSV advisory for its own ecosystem |
 | `version-in-range` | confirmed | The installed version is inside the affected range |
@@ -323,9 +342,9 @@ version exclusions and application/appliance name collisions (F-Secure
 - **Same name, same product.** Two different projects can share a name and a
   vendor-ish string; the tool cannot resolve that without an alias.
 - **Packaging suffixes.** Nixpkgs versions such as glibc `2.44-79` or OpenSSH
-  `10.6p1` carry a suffix that is not part of the upstream version. Common
-  pre-release markers are compared, but arbitrary suffixes are left
-  incomparable.
+  `10.6p2` carry a suffix that is not part of the upstream version. The
+  tracker-staleness check understands these suffixes, but CVE range
+  comparisons still leave arbitrary suffixes incomparable.
 - **Aggregated packages.** A CVE for a component bundled inside a package
   (vendored libraries, `-full` variants) can be suppressed if the CVE names
   only the bundled product.

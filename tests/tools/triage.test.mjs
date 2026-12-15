@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+    compareTrackerVersions,
     compareVersions,
     cveListPath,
     ignoreEntryOf,
@@ -14,6 +15,7 @@ import {
     parseCve,
     parseIgnoreText,
     parseRanges,
+    parseTrackerVersion,
     parseVersion,
     plausibleScheme,
     summarize,
@@ -454,6 +456,30 @@ test("pre-release versions sort below the final release", () => {
         parseVersion("1.8.2rc1"),
         parseVersion("1.8.2rc2"),
     ), -1);
+});
+
+test("tracker versions understand packaging suffixes and p-levels", () => {
+    assert.ok(compareTrackerVersions(
+        parseTrackerVersion("2.44-79"),
+        parseTrackerVersion("2.42-84"),
+    ) > 0);
+    assert.ok(compareTrackerVersions(
+        parseTrackerVersion("10.6p2"),
+        parseTrackerVersion("10.2p1"),
+    ) > 0);
+    assert.ok(compareTrackerVersions(
+        parseTrackerVersion("2.44-79"),
+        parseTrackerVersion("2.44-84"),
+    ) < 0);
+    assert.ok(compareTrackerVersions(
+        parseTrackerVersion("2.44"),
+        parseTrackerVersion("2.44-79"),
+    ) < 0);
+    assert.ok(compareTrackerVersions(
+        parseTrackerVersion("1.8.2"),
+        parseTrackerVersion("1.8.2rc1"),
+    ) > 0);
+    assert.equal(parseTrackerVersion("not a version"), null);
 });
 
 test("a comparison operator in the version field becomes a bound", () => {
@@ -1095,6 +1121,108 @@ test("an open tracker issue keeps the jq version conflict for review", () => {
     }, jqCve);
     assert.equal(result.verdict, "unverified");
     assert.deepEqual(result.reasons, ["version-conflict-with-tracker"]);
+});
+
+test("a closed tracker issue older than the installed Nixpkgs version is stale", () => {
+    const result = verdictFor({
+        id: "CVE-2026-0861",
+        package: "glibc",
+        version: "2.44-79",
+        tracker: {
+            found: true,
+            status: "published",
+            issue_state: "closed",
+            master_status: "affected",
+            master_version: "2.40-66",
+        },
+    }, simpleCve("CVE-2026-0861", "The GNU C Library", "glibc", "<= 2.42"));
+    assert.equal(result.verdict, "suppressed");
+    assert.deepEqual(result.reasons, ["tracker-stale"]);
+});
+
+test("an OpenSSH p-level newer than a closed tracker issue is stale", () => {
+    const result = verdictFor({
+        id: "CVE-2026-3497",
+        package: "openssh",
+        version: "10.6p2",
+        tracker: {
+            found: true,
+            status: "published",
+            issue_state: "closed",
+            master_status: "affected",
+            master_version: "10.2p1",
+        },
+    }, simpleCve("CVE-2026-3497", "Ubuntu", "openssh", "< 10.0p1"));
+    assert.equal(result.verdict, "suppressed");
+    assert.deepEqual(result.reasons, ["tracker-stale"]);
+});
+
+test("a closed tracker issue beats a still-affected CVE range", () => {
+    const result = verdictFor({
+        id: "CVE-2026-0002",
+        package: "glibc",
+        version: "2.44",
+        tracker: {
+            found: true,
+            status: "published",
+            issue_state: "closed",
+            master_status: "affected",
+            master_version: "2.40-66",
+        },
+    }, simpleCve("CVE-2026-0002", "The GNU C Library", "glibc", "<= 2.45"));
+    assert.equal(result.verdict, "suppressed");
+    assert.deepEqual(result.reasons, ["tracker-stale"]);
+});
+
+test("an open tracker issue with a newer installed version stays confirmed", () => {
+    const result = verdictFor({
+        id: "CVE-2026-84243",
+        package: "glibc",
+        version: "2.44-79",
+        tracker: {
+            found: true,
+            status: "published",
+            issue_state: "",
+            master_status: "affected",
+            master_version: "2.44-57",
+        },
+    }, simpleCve("CVE-2026-84243", "The GNU C Library", "glibc", "<= 2.45"));
+    assert.equal(result.verdict, "confirmed");
+    assert.deepEqual(result.reasons, ["tracker-published"]);
+});
+
+test("an installed version older than the tracker master is not stale", () => {
+    const result = verdictFor({
+        id: "CVE-2026-0002",
+        package: "glibc",
+        version: "2.44-79",
+        tracker: {
+            found: true,
+            status: "published",
+            issue_state: "closed",
+            master_status: "affected",
+            master_version: "2.44-84",
+        },
+    }, simpleCve("CVE-2026-0002", "The GNU C Library", "glibc", "<= 2.45"));
+    assert.equal(result.verdict, "confirmed");
+    assert.deepEqual(result.reasons, ["tracker-published"]);
+});
+
+test("a closed tracker issue clears a missing CVE record too", () => {
+    const result = verdictFor({
+        id: "CVE-2026-59850",
+        package: "libssh",
+        version: "0.12.2",
+        tracker: {
+            found: true,
+            status: "published",
+            issue_state: "closed",
+            master_status: "unknown",
+            master_version: "0.12.0",
+        },
+    }, null);
+    assert.equal(result.verdict, "suppressed");
+    assert.deepEqual(result.reasons, ["tracker-stale"]);
 });
 
 test("a master-only patch does not suppress a finding still affecting the channel", () => {

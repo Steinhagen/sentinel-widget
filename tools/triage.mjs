@@ -397,6 +397,92 @@ export function compareVersions(left, right) {
     return comparePrereleases(left.prerelease, right.prerelease);
 }
 
+const TRACKER_REVISION_RE = /^(\d+(?:\.\d+)*)-(\d+)$/;
+const TRACKER_OPENSSH_RE = /^(\d+(?:\.\d+)*)p(\d+)$/i;
+
+/**
+ * Parse a version for tracker staleness checks. Unlike parseVersion(), this
+ * accepts the Nixpkgs package revision suffix (glibc `2.44-79`) and the
+ * OpenSSH patch level (`10.6p2`). It deliberately stays out of CVE range
+ * comparisons: the suffix is a packaging/rebuild marker, not an upstream
+ * version bound.
+ *
+ * @param {unknown} value
+ * @returns {{components: number[], prerelease: string, suffixKind: string, suffixNumber: number}|null}
+ */
+export function parseTrackerVersion(value) {
+    const strict = parseVersion(value);
+    if (strict) {
+        return {
+            components: strict.components,
+            prerelease: strict.prerelease ?? "",
+            suffixKind: "",
+            suffixNumber: 0,
+        };
+    }
+    const text = String(value ?? "").trim();
+    const revision = TRACKER_REVISION_RE.exec(text);
+    if (revision) {
+        return {
+            components: revision[1].split(".").map(Number),
+            prerelease: "",
+            suffixKind: "revision",
+            suffixNumber: Number(revision[2]),
+        };
+    }
+    const openssh = TRACKER_OPENSSH_RE.exec(text);
+    if (openssh) {
+        return {
+            components: openssh[1].split(".").map(Number),
+            prerelease: "",
+            suffixKind: "patch",
+            suffixNumber: Number(openssh[2]),
+        };
+    }
+    return null;
+}
+
+/**
+ * Compare two tracker versions. A final release sorts after its pre-release,
+ * and a packaging suffix (Nixpkgs revision or OpenSSH patch level) sorts after
+ * the plain release. This is used for stale-tracker decisions, not for CVE
+ * affected-version gates.
+ *
+ * @param {{components: number[], prerelease?: string, suffixKind?: string, suffixNumber?: number}} left
+ * @param {{components: number[], prerelease?: string, suffixKind?: string, suffixNumber?: number}} right
+ * @returns {number}
+ */
+export function compareTrackerVersions(left, right) {
+    const length = Math.max(left.components.length, right.components.length);
+    for (let index = 0; index < length; ++index) {
+        const a = left.components[index] ?? 0;
+        const b = right.components[index] ?? 0;
+        if (a !== b) {
+            return a < b ? -1 : 1;
+        }
+    }
+    const rank = (version) => (
+        version.prerelease ? 0 : (version.suffixKind ? 2 : 1)
+    );
+    const leftRank = rank(left);
+    const rightRank = rank(right);
+    if (leftRank !== rightRank) {
+        return leftRank < rightRank ? -1 : 1;
+    }
+    if (leftRank === 0) {
+        return comparePrereleases(left.prerelease, right.prerelease);
+    }
+    if (leftRank === 2) {
+        if (left.suffixKind !== right.suffixKind) {
+            return left.suffixKind < right.suffixKind ? -1 : 1;
+        }
+        if ((left.suffixNumber ?? 0) !== (right.suffixNumber ?? 0)) {
+            return (left.suffixNumber ?? 0) < (right.suffixNumber ?? 0) ? -1 : 1;
+        }
+    }
+    return 0;
+}
+
 /**
  * Names of the packages that pulled a finding into the closure.
  *
@@ -1075,17 +1161,18 @@ function trackerFixApplies(tracker, installed) {
 /**
  * Whether the tracker's master verdict predates a closed security issue and
  * the installed package. A closed issue plus a newer installed package means
- * the tracker's cached "master affected" value is stale, not a conflict with
- * the CVE range.
+ * the tracker's cached master verdict is stale, not evidence against the
+ * installed package. This comparison understands Nixpkgs revision suffixes
+ * (glibc `2.44-79`) and OpenSSH patch levels (`10.6p2`).
  */
 function staleTrackerMaster(finding, tracker) {
     if (tracker?.issue_state !== "closed") {
         return false;
     }
-    const installed = parseVersion(finding?.version);
-    const master = parseVersion(tracker?.master_version);
+    const installed = parseTrackerVersion(finding?.version);
+    const master = parseTrackerVersion(tracker?.master_version);
     return !!installed && !!master
-        && compareVersions(installed, master) > 0;
+        && compareTrackerVersions(installed, master) > 0;
 }
 
 /**
@@ -1114,7 +1201,9 @@ export function verdictFor(finding, cve, options = {}) {
     const trackerView = (extra = {}) => (
         trackerFixApplies(tracker, finding?.version ?? "")
             ? result("suppressed", ["tracker-fixed"], extra)
-            : result("confirmed", [`tracker-${tracker.status}`], extra)
+            : (staleTrackerMaster(finding, tracker)
+                ? result("suppressed", ["tracker-stale"], extra)
+                : result("confirmed", [`tracker-${tracker.status}`], extra))
     );
 
     // 1. A rejected tracker match or an explicitly unaffected master verdict.
@@ -1259,6 +1348,9 @@ export function verdictFor(finding, cve, options = {}) {
                     identity);
             }
             return result("suppressed", ["version-not-affected"], identity);
+        }
+        if (staleTrackerMaster(finding, tracker)) {
+            return result("suppressed", ["tracker-stale"], identity);
         }
         // Affected, unknown or no ranges: the tracker is the strongest
         // evidence; a fixed version was already cleared above.

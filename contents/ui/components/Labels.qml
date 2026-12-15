@@ -1073,6 +1073,9 @@ QtObject {
         if (reasons.indexOf("tracker-fixed") >= 0) {
             return i18n("The Nixpkgs tracker reports the installed version as fixed.");
         }
+        if (reasons.indexOf("tracker-stale") >= 0) {
+            return i18n("The tracker issue is closed and the installed version is newer than the tracker's master version.");
+        }
         if (reasons.indexOf("manual-ignore") >= 0) {
             return i18n("You ignored this finding.");
         }

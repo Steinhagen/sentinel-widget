@@ -44,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   start times, and the applet refreshes every few seconds while tracker or
   triage work is active. The scanner phase shows elapsed time and explains that
   the scanner only writes its report when it finishes.
+- A closed tracker issue whose master version predates the installed package
+  now suppresses the finding as `tracker-stale`. The comparison understands
+  Nixpkgs revision suffixes (`glibc 2.44-79`) and OpenSSH patch levels
+  (`10.6p2`), so the stale glibc, libssh and openssh rows no longer appear as
+  confirmed. Open tracker issues and the OSV advisory handling are unchanged.
 - Triage no longer confirms the Hackage `tar` library against GNU Tar CVEs.
   A known language-package collision (`tar` 0.7.2.0 vs GNU Tar through 1.35)
   is suppressed instead of passing the version gate merely because the names
