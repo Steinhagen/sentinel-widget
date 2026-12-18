@@ -636,6 +636,43 @@ test("tracker and OSV verdicts short-circuit the identity checks", () => {
     assert.deepEqual(osv.reasons, ["osv-advisory"]);
 });
 
+test("a curated upstream fixed version clears a distribution-only CVE", () => {
+    const p11KitCve = parseCve({
+        cveMetadata: { cveId: "CVE-2026-13757" },
+        containers: {
+            cna: {
+                affected: [{
+                    vendor: "Red Hat",
+                    product: "Red Hat Enterprise Linux 10",
+                    versions: [{
+                        version: "0:0.26.4-1.el10_2",
+                        lessThan: "*",
+                        versionType: "rpm",
+                        status: "unaffected",
+                    }],
+                }],
+            },
+        },
+    });
+    const fixed = verdictFor({
+        id: "CVE-2026-13757",
+        package: "p11-kit",
+        version: "0.26.5",
+        tracker: { status: "published", applicability: "applicable" },
+    }, p11KitCve);
+    assert.equal(fixed.verdict, "suppressed");
+    assert.deepEqual(fixed.reasons, ["version-not-affected"]);
+
+    const affected = verdictFor({
+        id: "CVE-2026-13757",
+        package: "p11-kit",
+        version: "0.26.2",
+        tracker: { status: "published", applicability: "applicable" },
+    }, p11KitCve);
+    assert.equal(affected.verdict, "confirmed");
+    assert.deepEqual(affected.reasons, ["tracker-published"]);
+});
+
 test("a tracker entry for another package variant is not confirmed", () => {
     const base = {
         package: "openssh",

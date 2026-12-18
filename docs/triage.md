@@ -102,6 +102,8 @@ checks the fix state and the version:
   `tracker-fixed`;
 - the installed version outside every CVE range → `suppressed` /
   `version-not-affected`;
+- a curated upstream fixed version from `UPSTREAM_FIX_VERSIONS` at or below
+  the installed version → `suppressed` / `version-not-affected`;
 - the tracker's `master_status` says affected while the installed version is
   outside the range → `unverified` / `version-conflict-with-tracker`;
 - affected, or a version/range that cannot be compared → the tracker's
@@ -121,6 +123,7 @@ The tables in the tool are the maintenance points:
 | `DISTRIBUTIONS`, `PLATFORMS` | Vendors that ship components inside their own OS or platform | A distribution-scoped CVE is wrongly suppressed |
 | `LIBRARY_BINDINGS` | Language binding → C library, plus the ecosystem whose origins identify the binding | A binding package collides with a C library CVE |
 | `PACKAGE_COLLISIONS` | Known same-name packages, the other project's vendor/product, and optional ecosystem allow/deny, major version or companion-product conditions | A package is confirmed against the wrong project with the same name |
+| `UPSTREAM_FIX_VERSIONS` | Curated `<CVE>|<package>` → upstream fixed version for advisories that only carry distribution versions | A distribution-only advisory remains confirmed for a version that is already fixed upstream; remove the entry once the advisory or tracker carries the upstream fixed version |
 | `CMS_VENDORS` | Vendors that publish CMS modules | A CMS module name collides with an unrelated package |
 | `ECOSYSTEM_ORIGINS` | Origin-name patterns for Haskell, PHP, Python, Ruby and Node | A package ecosystem cannot be inferred |
 
@@ -232,8 +235,20 @@ vendor/product; no table update is needed for that case.
 - Verdict: `suppressed` / `tracker-stale`.
 - Why: the tracker suggestion still says `published`, but a closed issue with
   an older master version no longer describes the installed package. Open
-  tracker issues (for example CVE-2026-84243 and CVE-2026-13757) are not
-  cleared by this rule.
+  tracker issues (for example CVE-2026-84243) are not cleared by this rule;
+  CVE-2026-13757 is handled by the curated upstream fixed version below.
+
+**CVE-2026-13757 — open tracker issue with distribution-only versions.**
+
+- Finding: `p11-kit` 0.26.5.
+- CVE: the record lists Red Hat RPM versions only; upstream fixed the
+  recursion in p11-kit 0.26.3.
+- Tracker: published and still open because the older release branches carry
+  0.26.2 and 0.25.10.
+- Rule: `UPSTREAM_FIX_VERSIONS["CVE-2026-13757|p11-kit"] = "0.26.3"`.
+- Verdict: `suppressed` / `version-not-affected`.
+- Why: 0.26.5 already contains the upstream fix; the release branches still
+  need updates.
 
 **CVE-2026-111497 — scanner flags a fixed brotli.**
 

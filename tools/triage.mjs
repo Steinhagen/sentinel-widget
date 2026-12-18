@@ -212,6 +212,16 @@ const PACKAGE_COLLISIONS = {
 };
 
 /**
+ * Upstream fixed versions for CVEs whose records contain only distribution
+ * versions and no generic upstream range. This is a temporary curated filter:
+ * remove an entry once the advisory data (or the Nixpkgs tracker) carries the
+ * upstream fixed version. Keyed by `<CVE>|<package>`.
+ */
+const UPSTREAM_FIX_VERSIONS = {
+    "CVE-2026-13757|p11-kit": "0.26.3",
+};
+
+/**
  * Vendors whose CVE products are modules of a content management system. A
  * generic module name (`Diff`, `Token`, `Views`) can collide with a package
  * from a completely different ecosystem; see the identity rule in
@@ -1159,6 +1169,24 @@ function trackerFixApplies(tracker, installed) {
 }
 
 /**
+ * Whether a curated upstream fixed version covers the installed package.
+ * Used only when the CVE record lacks a comparable upstream range; the key
+ * includes both the CVE and the package so a same-name project is not
+ * suppressed by accident.
+ */
+function upstreamFixApplies(finding) {
+    const fixed = parseVersion(
+        UPSTREAM_FIX_VERSIONS[
+            `${stringOf(finding?.id)}|${stringOf(finding?.package)}`
+        ] ?? "",
+    );
+    const installed = parseVersion(stringOf(finding?.version));
+    return !!fixed && !!installed
+        && plausibleScheme(installed, fixed)
+        && compareVersions(installed, fixed) >= 0;
+}
+
+/**
  * Whether the tracker's master verdict predates a closed security issue and
  * the installed package. A closed issue plus a newer installed package means
  * the tracker's cached master verdict is stale, not evidence against the
@@ -1245,6 +1273,13 @@ export function verdictFor(finding, cve, options = {}) {
             && tracker.suggestion_packages.indexOf(String(finding?.package ?? "")) < 0) {
         // Old status cache without applicability: be conservative.
         return result("unverified", ["package-applicability-unknown"]);
+    }
+
+    // 3c. Some CVEs carry only distribution-specific fixed builds, so the
+    // CVE record has no comparable upstream range. Use the curated table until
+    // that fixed version is available upstream.
+    if (upstreamFixApplies(finding)) {
+        return result("suppressed", ["version-not-affected"]);
     }
 
     // 4. Without CVE data the tracker's confirmation is the only evidence; its
